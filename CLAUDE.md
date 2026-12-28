@@ -42,7 +42,7 @@ Velocity Launcher is a security-hardened Electron-based emulator management appl
 > `package.json` `build.files` includes `dist/**/*`, so if electron-builder also
 > wrote there, it would package its own prior output (stale `win-unpacked/`, old
 > installers) into the app - this previously produced a 500 MB installer. A clean
-> build is ~88 MB.
+> build is ~122 MB (Electron 45).
 
 ## Development Commands
 - `npm run build` - Compile TypeScript files
