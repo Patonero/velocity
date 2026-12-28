@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, ipcMain, dialog } from "electron";
+import { app, BrowserWindow, Menu, ipcMain, dialog, shell } from "electron";
 import { autoUpdater } from "electron-updater";
 import log from "electron-log/main";
 import { spawn } from "child_process";
@@ -12,6 +12,7 @@ import {
   isValidExecutablePath,
   sanitizeArguments,
   isValidWorkingDirectory,
+  resolveRevealPath,
 } from "./security-utils";
 
 // Enable hot-reload for development
@@ -256,6 +257,18 @@ function setupIpcHandlers(): void {
 
   ipcMain.handle("storage:increment-launch-count", (event, id) => {
     return storageService.incrementLaunchCount(id);
+  });
+
+  ipcMain.handle("shell:show-in-folder", (event, emulatorId) => {
+    const target = resolveRevealPath(
+      storageService.loadSettings().emulators,
+      emulatorId
+    );
+    if (!target) {
+      return false;
+    }
+    shell.showItemInFolder(target);
+    return true;
   });
 
   // Dialog handlers

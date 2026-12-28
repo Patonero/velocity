@@ -23,14 +23,12 @@
 <body>
     <div class="app">
         <header class="app-header">
-            <div class="header-content">
-                <h1 class="app-title">Velocity Launcher</h1>
-            </div>
             <div class="header-actions">
                 <div id="sort-controls" class="sort-controls hidden">
                     <div class="search-box">
                         <span class="search-icon"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.5"/><line x1="16.5" y1="16.5" x2="12.7" y2="12.7"/></svg></span>
-                        <input type="text" id="search-input" class="search-input" placeholder="Search emulators..." aria-label="Search emulators">
+                        <input type="text" id="search-input" class="search-input" placeholder="Search" aria-label="Search emulators" aria-keyshortcuts="Control+K /">
+                        <kbd class="search-kbd" aria-hidden="true">Ctrl K</kbd>
                     </div>
                     <div class="view-controls">
                         <button id="grid-view-btn" class="btn btn-secondary btn-icon-only view-btn active" title="Grid View" aria-label="Grid view" aria-pressed="true">
@@ -41,7 +39,7 @@
                         </button>
                     </div>
                     <div class="sort-section">
-                        <label for="sort-select" class="sort-label">Sort by:</label>
+                        <label for="sort-select" class="sort-label">Sort</label>
                         <select id="sort-select" class="sort-select">
                             <option value="name">Name</option>
                             <option value="dateAdded">Date Added</option>
@@ -63,7 +61,7 @@
                         <span id="theme-icon" class="btn-icon"></span>
                     </button>
                 </div>
-                <button id="add-emulator-btn" class="btn btn-primary">
+                <button id="add-emulator-btn" class="btn btn-ghost">
                     <span class="btn-icon"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="10" y1="3.5" x2="10" y2="16.5"/><line x1="3.5" y1="10" x2="16.5" y2="10"/></svg></span>
                     Add Emulator
                 </button>
@@ -74,36 +72,12 @@
             <div id="empty-state" class="empty-state">
                 <div class="empty-content">
                     <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h12l1.5 5.5a2 2 0 0 1-1.93 2.5 2 2 0 0 1-1.8-1.13L15 17H9l-.77 1.87A2 2 0 0 1 6.43 20a2 2 0 0 1-1.93-2.5L6 12Z"/><path d="M6 12 7.2 6.6A3 3 0 0 1 10.13 4h3.74a3 3 0 0 1 2.93 2.6L18 12"/><line x1="9" y1="14.5" x2="9" y2="16.5"/><line x1="8" y1="15.5" x2="10" y2="15.5"/><circle cx="15" cy="14.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="17" cy="16.5" r="0.9" fill="currentColor" stroke="none"/></svg></div>
-                    <h2>Welcome to Velocity Launcher</h2>
-                    <p class="empty-description">Your one-stop hub for organizing and launching emulators</p>
-
-                    <div class="getting-started">
-                        <h3>Getting Started</h3>
-                        <div class="steps">
-                            <div class="step">
-                                <span class="step-number">1</span>
-                                <span class="step-text">Click "Add Emulator" below</span>
-                            </div>
-                            <div class="step">
-                                <span class="step-number">2</span>
-                                <span class="step-text">Browse for your emulator's .exe file</span>
-                            </div>
-                            <div class="step">
-                                <span class="step-number">3</span>
-                                <span class="step-text">Click the emulator card to launch</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <button id="add-first-emulator-btn" class="btn btn-primary btn-large">
-                        <span class="btn-icon">+</span>
-                        Add Your First Emulator
+                    <h2>No emulators yet</h2>
+                    <p class="empty-description">Add an emulator's .exe, or drop it onto this window.</p>
+                    <button id="add-first-emulator-btn" class="btn btn-primary">
+                        <span class="btn-icon"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="10" y1="3.5" x2="10" y2="16.5"/><line x1="3.5" y1="10" x2="16.5" y2="10"/></svg></span>
+                        Add Emulator
                     </button>
-
-                    <div class="supported-emulators">
-                        <p>Popular emulators: RetroArch, Dolphin, PCSX2, PPSSPP, Project64, Cemu, RPCS3, Citra, and many
-                            more!</p>
-                    </div>
                 </div>
             </div>
 
@@ -111,20 +85,17 @@
                 <p>No emulators match your search.</p>
             </div>
 
-            <div id="emulator-grid" class="emulator-grid hidden">
+            <div id="emulator-grid" class="emulator-grid hidden" role="list" aria-label="Emulators">
                 <!-- Emulator cards will be dynamically generated here -->
             </div>
             
             <div id="emulator-list" class="emulator-list-view hidden">
                 <div class="list-header">
-                    <div class="list-col-icon"></div>
                     <div class="list-col-name">Name</div>
-                    <div class="list-col-type">System</div>
-                    <div class="list-col-stats">Stats</div>
-                    <div class="list-col-last">Last Used</div>
-                    <div class="list-col-actions">Actions</div>
+                    <div class="list-col-type">Emulator</div>
+                    <div class="list-col-actions"><span class="visually-hidden">Actions</span></div>
                 </div>
-                <div id="emulator-list-items" class="list-items">
+                <div id="emulator-list-items" class="list-items" role="list" aria-label="Emulators">
                     <!-- Emulator list items will be dynamically generated here -->
                 </div>
             </div>
@@ -284,10 +255,7 @@
 
                 <div class="form-actions">
                     <button type="button" id="cancel-btn" class="btn btn-secondary">Cancel</button>
-                    <button type="submit" class="btn btn-primary btn-submit">
-                        <span class="btn-icon">✓</span>
-                        Add Emulator
-                    </button>
+                    <button type="submit" class="btn btn-primary btn-submit">Add Emulator</button>
                 </div>
             </form>
         </div>
@@ -402,7 +370,7 @@
                             <div class="setting-item">
                                 <div class="setting-info">
                                     <label>Launch Tracking</label>
-                                    <p class="setting-description">Track launch count and last used date for emulators</p>
+                                    <p class="setting-description">Record launch count and last-launched time. The Last Used and Launch Count sorts use this.</p>
                                 </div>
                                 <div class="setting-control">
                                     <label class="toggle-switch">
@@ -483,7 +451,7 @@
                         
                         <div class="about-content">
                             <div class="app-logo">
-                                <div class="logo-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c2.5 2 4 5.5 4 9 0 2-.5 3.5-1 4.5l-3 3-3-3c-.5-1-1-2.5-1-4.5 0-3.5 1.5-7 4-9Z"/><circle cx="12" cy="9" r="1.6"/><path d="M9 16.5 6.5 19M15 16.5 17.5 19M8 21l1-2.5M16 21l-1-2.5"/></svg></div>
+                                <div class="logo-icon"><img src="../assets/icon.png" alt=""></div>
                                 <h2>Velocity Launcher</h2>
                                 <p class="version-info">Version <span id="about-version">Loading...</span></p>
                             </div>
@@ -534,6 +502,15 @@
                 <button id="settings-save" class="btn btn-primary">Close</button>
             </div>
         </div>
+    </div>
+
+        <!-- Shared emulator menu: overflow button and right-click (Heroicons v2 outline paths) -->
+    <div id="item-menu" class="menu hidden" role="menu" aria-label="Emulator actions">
+        <button type="button" class="menu-item" role="menuitem" data-action="launch" data-full-only><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z"/></svg>Launch</button>
+        <button type="button" class="menu-item" role="menuitem" data-action="edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/></svg>Edit</button>
+        <button type="button" class="menu-item" role="menuitem" data-action="folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 0 0-1.883 2.542l.857 6a2.25 2.25 0 0 0 2.227 1.932H19.05a2.25 2.25 0 0 0 2.227-1.932l.857-6a2.25 2.25 0 0 0-1.883-2.542m-16.5 0V6A2.25 2.25 0 0 1 6 3.75h3.879a1.5 1.5 0 0 1 1.06.44l2.122 2.12a1.5 1.5 0 0 0 1.06.44H18A2.25 2.25 0 0 1 20.25 9v.776"/></svg>Open Folder</button>
+        <div class="menu-separator" role="separator"></div>
+        <button type="button" class="menu-item menu-item-danger" role="menuitem" data-action="delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/></svg>Delete</button>
     </div>
 
     <script src="../dist/renderer.js"></script>

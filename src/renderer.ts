@@ -11,21 +11,22 @@ const escapeHtml = (text: string): string => {
   return div.innerHTML;
 };
 
+// Executable file name without its extension, used as the muted subtitle.
+function executableDisplayName(executablePath: string): string {
+  const base = executablePath.split(/[\\/]/).pop() || "";
+  return base.replace(/\.(exe|msi|app)$/i, "");
+}
+
 // Static inline SVG icons (trusted, no user data interpolated)
 const ICONS = {
-  play: '<svg viewBox="0 0 20 20" fill="currentColor"><path d="M6 4.5v11l9-5.5-9-5.5Z"/></svg>',
-  edit: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 3.5a1.7 1.7 0 0 1 2.4 2.4L7 15l-3.5 1L4.5 12.5l9-9Z"/></svg>',
-  delete:
-    '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h12M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M6 5.5 6.6 16a1 1 0 0 0 1 1h4.8a1 1 0 0 0 1-1l.6-10.5"/></svg>',
+  // Heroicons v2 "ellipsis-horizontal" (outline)
+  more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0ZM12.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0ZM18.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"/></svg>',
   controller:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h12l1.5 5.5a2 2 0 0 1-1.93 2.5 2 2 0 0 1-1.8-1.13L15 17H9l-.77 1.87A2 2 0 0 1 6.43 20a2 2 0 0 1-1.93-2.5L6 12Z"/><path d="M6 12 7.2 6.6A3 3 0 0 1 10.13 4h3.74a3 3 0 0 1 2.93 2.6L18 12"/><line x1="9" y1="14.5" x2="9" y2="16.5"/><line x1="8" y1="15.5" x2="10" y2="15.5"/><circle cx="15" cy="14.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="17" cy="16.5" r="0.9" fill="currentColor" stroke="none"/></svg>',
   sun: '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="10" cy="10" r="3.5"/><path d="M10 2.5v2M10 15.5v2M17.5 10h-2M4.5 10h-2M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4M15.3 15.3l-1.4-1.4M6.1 6.1L4.7 4.7"/></svg>',
   moon: '<svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor"><path d="M15.5 12.6A6.5 6.5 0 0 1 7.4 4.5a6.5 6.5 0 1 0 8.1 8.1Z"/></svg>',
   monitor:
     '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="15" height="10" rx="1.2"/><line x1="7" y1="17" x2="13" y2="17"/><line x1="10" y1="14" x2="10" y2="17"/></svg>',
-  launching:
-    '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10" cy="10" r="6.5" stroke-dasharray="30 10"/></svg>',
-  running: '<svg viewBox="0 0 20 20" fill="currentColor"><rect x="5.5" y="5.5" width="9" height="9" rx="1.5"/></svg>',
 };
 
 // Security: Validate and sanitize file paths
@@ -125,6 +126,8 @@ interface ElectronAPI {
   isEmulatorRunning: (
     emulatorId: string
   ) => Promise<{ isRunning: boolean; pid?: number }>;
+  showInFolder: (emulatorId: string) => Promise<boolean>;
+  getPathForFile: (file: File) => string;
   getRunningEmulators: () => Promise<Array<{ id: string; pid: number }>>;
   extractIcon: (
     executablePath: string,
@@ -184,6 +187,11 @@ class VelocityLauncher {
   private typeOptions: Array<{ group: string; value: string; label: string }> =
     [];
   private typeActiveIndex: number = -1;
+  // Roving focus target in the grid/list, kept across re-renders
+  private focusedEmulatorId: string | null = null;
+  private menuEmulatorId: string | null = null;
+  private menuReturnFocus: HTMLElement | null = null;
+  private launchingIds = new Set<string>();
 
   constructor() {
     this.init();
@@ -452,11 +460,37 @@ class VelocityLauncher {
       }
     });
 
-    // Escape closes whichever modal is currently open
+    // Grid cards and list rows: one delegated set of listeners per container
+    const listItems = document.getElementById("emulator-list-items");
+    [this.emulatorGrid, listItems].forEach((container) => {
+      if (container) this.bindItemContainer(container);
+    });
+    this.setupItemMenu();
+    this.setupFileDrop();
+
+    // Global shortcuts: "/" or Ctrl+K focuses search
+    document.addEventListener("keydown", (e) => {
+      const isSearchShortcut =
+        ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") ||
+        (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !this.isTypingTarget(e.target));
+      if (!isSearchShortcut || this.isAnyModalOpen()) return;
+      const search = document.getElementById("search-input") as HTMLInputElement | null;
+      if (!search || search.closest(".hidden")) return;
+      e.preventDefault();
+      this.closeItemMenu(false);
+      search.focus();
+      search.select();
+    });
+
+    // Escape closes the menu first, then the top modal, then clears search
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
 
-      if (
+      const search = document.getElementById("search-input") as HTMLInputElement | null;
+      if (this.isMenuOpen()) {
+        e.preventDefault();
+        this.closeItemMenu();
+      } else if (
         this.confirmationModal &&
         !this.confirmationModal.classList.contains("hidden")
       ) {
@@ -476,8 +510,333 @@ class VelocityLauncher {
         !this.updateModal.classList.contains("hidden")
       ) {
         this.hideUpdateModal();
+      } else if (search && (search.value || document.activeElement === search)) {
+        if (search.value) {
+          search.value = "";
+          this.searchQuery = "";
+          this.renderEmulators();
+        }
+        search.blur();
       }
     });
+  }
+
+  private isTypingTarget(target: EventTarget | null): boolean {
+    return (
+      target instanceof HTMLElement &&
+      (target.isContentEditable ||
+        ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+    );
+  }
+
+  private isAnyModalOpen(): boolean {
+    return [
+      this.confirmationModal,
+      this.addEmulatorModal,
+      this.settingsModal,
+      this.updateModal,
+    ].some((modal) => modal !== null && !modal.classList.contains("hidden"));
+  }
+
+  private findEmulator(id: string | null | undefined): EmulatorConfig | undefined {
+    return id ? this.settings?.emulators.find((e) => e.id === id) : undefined;
+  }
+
+  private bindItemContainer(container: HTMLElement): void {
+    container.addEventListener("click", (e) => {
+      const target = e.target as HTMLElement;
+      const item = target.closest<HTMLElement>("[data-emulator-id]");
+      const emulator = this.findEmulator(item?.dataset.emulatorId);
+      if (!item || !emulator) return;
+      this.setRovingItem(item);
+
+      const more = target.closest<HTMLElement>(".more-btn");
+      if (more) {
+        // The overflow button never launches
+        e.stopPropagation();
+        if (more.getAttribute("aria-expanded") === "true") {
+          this.closeItemMenu();
+        } else {
+          this.openItemMenu(emulator, more, false);
+        }
+        return;
+      }
+      this.launchEmulator(emulator);
+    });
+
+    container.addEventListener("contextmenu", (e) => {
+      const item = (e.target as HTMLElement).closest<HTMLElement>("[data-emulator-id]");
+      const emulator = this.findEmulator(item?.dataset.emulatorId);
+      if (!item || !emulator) return;
+      e.preventDefault();
+      this.setRovingItem(item);
+      this.openItemMenu(emulator, item, true, { x: e.clientX, y: e.clientY });
+    });
+
+    container.addEventListener("keydown", (e) => this.handleItemKeydown(e, container));
+
+    // Keep the roving target in step however focus arrived (Tab, script, click)
+    container.addEventListener("focusin", (e) => {
+      const item = (e.target as HTMLElement).closest<HTMLElement>("[data-emulator-id]");
+      if (item && item.dataset.emulatorId !== this.focusedEmulatorId) this.setRovingItem(item);
+    });
+
+    // Icon fallback: CSP blocks inline onerror, so catch image errors here
+    container.addEventListener(
+      "error",
+      (e) => {
+        const img = e.target;
+        if (img instanceof HTMLImageElement && img.parentElement?.classList.contains("icon-frame")) {
+          img.parentElement.innerHTML = ICONS.controller;
+        }
+      },
+      true
+    );
+  }
+
+  private itemsIn(container: HTMLElement): HTMLElement[] {
+    return Array.from(container.querySelectorAll<HTMLElement>(":scope > [data-emulator-id]"));
+  }
+
+  // Roving tabindex: only the current item (and its buttons) is in the Tab order
+  private setRovingItem(item: HTMLElement, focus: boolean = false): void {
+    const container = item.parentElement;
+    if (!container) return;
+    this.focusedEmulatorId = item.dataset.emulatorId ?? null;
+    for (const el of this.itemsIn(container)) {
+      const current = el === item;
+      el.tabIndex = current ? 0 : -1;
+      el.querySelectorAll<HTMLButtonElement>("button").forEach((b) => {
+        b.tabIndex = current ? 0 : -1;
+      });
+    }
+    if (focus) item.focus();
+  }
+
+  private syncRovingItem(container: HTMLElement, focus: boolean): void {
+    const items = this.itemsIn(container);
+    const item =
+      items.find((el) => el.dataset.emulatorId === this.focusedEmulatorId) ?? items[0];
+    if (item) this.setRovingItem(item, focus);
+  }
+
+  private handleItemKeydown(e: KeyboardEvent, container: HTMLElement): void {
+    const target = e.target as HTMLElement;
+    const item = target.closest<HTMLElement>("[data-emulator-id]");
+    const emulator = this.findEmulator(item?.dataset.emulatorId);
+    if (!item || !emulator) return;
+
+    if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
+      e.preventDefault();
+      this.openItemMenu(emulator, item, true);
+      return;
+    }
+    // Buttons inside an item keep their native keys
+    if (target !== item) return;
+
+    if (e.key === "Enter") {
+      e.preventDefault();
+      this.launchEmulator(emulator);
+      return;
+    }
+
+    const items = this.itemsIn(container);
+    const index = items.indexOf(item);
+    const columns =
+      container === this.emulatorGrid
+        ? getComputedStyle(container).gridTemplateColumns.split(" ").filter(Boolean).length || 1
+        : 1;
+    const steps: Record<string, number> = {
+      ArrowRight: 1,
+      ArrowLeft: -1,
+      ArrowDown: columns,
+      ArrowUp: -columns,
+    };
+    let next: number;
+    if (e.key in steps) next = index + steps[e.key];
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = items.length - 1;
+    else return;
+
+    e.preventDefault();
+    if (next >= 0 && next < items.length) this.setRovingItem(items[next], true);
+  }
+
+  private setupItemMenu(): void {
+    const menu = document.getElementById("item-menu");
+    if (!menu) return;
+
+    menu.addEventListener("click", (e) => {
+      const action = (e.target as HTMLElement).closest<HTMLElement>("[data-action]")?.dataset.action;
+      const emulator = this.findEmulator(this.menuEmulatorId);
+      if (!action || !emulator) return;
+      // Restore focus first so modals opened by the action return focus here
+      this.closeItemMenu();
+      if (action === "launch") this.launchEmulator(emulator);
+      else if (action === "edit") this.editEmulator(emulator.id);
+      else if (action === "folder") this.showInFolder(emulator);
+      else if (action === "delete") this.deleteEmulator(emulator.id);
+    });
+
+    menu.addEventListener("keydown", (e) => {
+      const items = this.menuItems();
+      const index = items.indexOf(document.activeElement as HTMLButtonElement);
+      let next: number | null = null;
+      if (e.key === "ArrowDown") next = (index + 1) % items.length;
+      else if (e.key === "ArrowUp") next = (index - 1 + items.length) % items.length;
+      else if (e.key === "Home") next = 0;
+      else if (e.key === "End") next = items.length - 1;
+      else if (e.key === "Tab") {
+        e.preventDefault();
+        this.closeItemMenu();
+        return;
+      }
+      if (next === null) return;
+      e.preventDefault();
+      items[next]?.focus();
+    });
+
+    document.addEventListener("mousedown", (e) => {
+      const target = e.target as HTMLElement;
+      if (!this.isMenuOpen() || menu.contains(target)) return;
+      // Let the open overflow button's own click toggle the menu closed
+      if (target.closest('.more-btn[aria-expanded="true"]')) return;
+      this.closeItemMenu(false);
+    });
+    window.addEventListener("resize", () => this.closeItemMenu(false));
+    window.addEventListener("blur", () => this.closeItemMenu(false));
+    document.addEventListener("scroll", () => this.closeItemMenu(false), true);
+  }
+
+  // Drop an .exe anywhere on the window to open the Add dialog with its path
+  private setupFileDrop(): void {
+    let depth = 0;
+    const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes("Files");
+    const setDropping = (on: boolean) => document.body.classList.toggle("is-dropping", on);
+
+    document.addEventListener("dragenter", (e) => {
+      if (!hasFiles(e) || !this.canAcceptDrop()) return;
+      depth++;
+      setDropping(true);
+    });
+    document.addEventListener("dragleave", (e) => {
+      if (!hasFiles(e)) return;
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) setDropping(false);
+    });
+    // Without preventDefault the window would navigate to the dropped file
+    document.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      if (e.dataTransfer) {
+        e.dataTransfer.dropEffect = hasFiles(e) && this.canAcceptDrop() ? "copy" : "none";
+      }
+    });
+    document.addEventListener("drop", (e) => {
+      e.preventDefault();
+      depth = 0;
+      setDropping(false);
+      const file = e.dataTransfer?.files[0];
+      if (file && this.canAcceptDrop()) this.handleDroppedFile(file);
+    });
+  }
+
+  // Drops go to the Add/Edit dialog or the main window, never under other dialogs
+  private canAcceptDrop(): boolean {
+    return ![this.confirmationModal, this.settingsModal, this.updateModal].some(
+      (modal) => modal !== null && !modal.classList.contains("hidden")
+    );
+  }
+
+  private handleDroppedFile(file: File): void {
+    let filePath = "";
+    try {
+      filePath = window.electronAPI.getPathForFile(file);
+    } catch (error) {
+      console.error("Error reading dropped file path:", error);
+    }
+    if (!/\.exe$/i.test(filePath) || !isValidFilePath(filePath)) {
+      this.showNotification("Drop an emulator's .exe file to add it.", "error");
+      return;
+    }
+
+    if (this.addEmulatorModal?.classList.contains("hidden")) {
+      this.closeItemMenu(false);
+      this.showAddEmulatorModal();
+    }
+    const pathInput = document.getElementById("executable-path") as HTMLInputElement | null;
+    if (pathInput) pathInput.value = filePath;
+  }
+
+  private menuItems(): HTMLButtonElement[] {
+    return Array.from(
+      document.querySelectorAll<HTMLButtonElement>("#item-menu .menu-item:not(.hidden)")
+    );
+  }
+
+  private isMenuOpen(): boolean {
+    const menu = document.getElementById("item-menu");
+    return !!menu && !menu.classList.contains("hidden");
+  }
+
+  // full: right-click / keyboard menu (Launch, Edit, Open Folder, Delete);
+  // otherwise the overflow menu (Edit, Delete)
+  private openItemMenu(
+    emulator: EmulatorConfig,
+    anchor: HTMLElement,
+    full: boolean,
+    point?: { x: number; y: number }
+  ): void {
+    const menu = document.getElementById("item-menu");
+    if (!menu) return;
+    this.closeItemMenu(false);
+
+    this.menuEmulatorId = emulator.id;
+    this.menuReturnFocus = anchor;
+    menu.querySelectorAll<HTMLElement>("[data-full-only]").forEach((el) => {
+      el.classList.toggle("hidden", !full);
+    });
+    menu.classList.remove("hidden");
+
+    const rect = anchor.getBoundingClientRect();
+    const width = menu.offsetWidth;
+    const height = menu.offsetHeight;
+    let x = point ? point.x : rect.right - width;
+    let y = point ? point.y : rect.bottom + 4;
+    x = Math.max(4, Math.min(x, window.innerWidth - width - 4));
+    if (y + height > window.innerHeight - 4) {
+      y = Math.max(4, (point ? point.y : rect.top - 4) - height);
+    }
+    menu.style.left = `${x}px`;
+    menu.style.top = `${y}px`;
+
+    if (anchor.classList.contains("more-btn")) {
+      anchor.setAttribute("aria-expanded", "true");
+    }
+    this.menuItems()[0]?.focus();
+  }
+
+  private closeItemMenu(restoreFocus: boolean = true): void {
+    const menu = document.getElementById("item-menu");
+    if (!menu || menu.classList.contains("hidden")) return;
+    menu.classList.add("hidden");
+    document
+      .querySelectorAll('.more-btn[aria-expanded="true"]')
+      .forEach((b) => b.setAttribute("aria-expanded", "false"));
+    const target = this.menuReturnFocus;
+    this.menuReturnFocus = null;
+    if (restoreFocus && target?.isConnected) target.focus();
+  }
+
+  private async showInFolder(emulator: EmulatorConfig): Promise<void> {
+    try {
+      if (await window.electronAPI.showInFolder(emulator.id)) return;
+    } catch (error) {
+      console.error("Error opening emulator folder:", error);
+    }
+    this.showNotification(
+      `Could not find the executable for ${emulator.name}. Edit the emulator to fix its path.`,
+      "error"
+    );
   }
 
   private renderEmulators(): void {
@@ -508,6 +867,10 @@ class VelocityLauncher {
       this.emptyState.classList.add("hidden");
       sortControls?.classList.remove("hidden");
 
+      // Clearing the views drops focus; remember it so it can be restored
+      const hadItemFocus = !!document.activeElement?.closest("[data-emulator-id]");
+      this.closeItemMenu(false);
+
       // Clear both views
       this.emulatorGrid.innerHTML = "";
       const listItems = document.getElementById("emulator-list-items");
@@ -522,34 +885,26 @@ class VelocityLauncher {
 
       noResultsState?.classList.add("hidden");
 
-      // Populate both views
-      visibleEmulators.forEach(async (emulator) => {
-        // Create grid card
-        const card = this.createEmulatorCard(emulator);
-        this.emulatorGrid!.appendChild(card);
+      // Build only the visible view; setViewMode re-renders on switch
+      const isGrid = this.settings.viewMode !== "list";
+      const container = isGrid ? this.emulatorGrid : listItems;
+      for (const emulator of visibleEmulators) {
+        container?.appendChild(
+          isGrid ? this.createEmulatorCard(emulator) : this.createEmulatorListItem(emulator)
+        );
+      }
 
-        // Create list item
-        const listItem = this.createEmulatorListItem(emulator);
-        listItems?.appendChild(listItem);
-
-        // Check if emulator is currently running and update button state
-        try {
-          const runningStatus = await window.electronAPI.isEmulatorRunning(
-            emulator.id
-          );
-          if (runningStatus.isRunning) {
-            this.setEmulatorButtonState(emulator.id, "running");
-          }
-        } catch (error) {
-          console.error(
-            `Error checking running status for ${emulator.id}:`,
-            error
-          );
-        }
-      });
-
-      // Show the appropriate view based on current mode
       this.updateViewDisplay();
+      if (container) this.syncRovingItem(container, hadItemFocus);
+
+      // Re-apply state lost by the rebuild: one IPC call, not one per emulator
+      this.launchingIds.forEach((id) => this.setEmulatorButtonState(id, "launching"));
+      window.electronAPI
+        .getRunningEmulators()
+        .then((running) =>
+          running.forEach(({ id }) => this.setEmulatorButtonState(id, "running"))
+        )
+        .catch((error) => console.error("Error checking running emulators:", error));
     } else {
       this.emptyState.classList.remove("hidden");
       this.emulatorGrid.classList.add("hidden");
@@ -562,101 +917,60 @@ class VelocityLauncher {
   private createEmulatorCard(emulator: EmulatorConfig): HTMLElement {
     const card = document.createElement("div");
     card.className = "emulator-card";
-    card.setAttribute("data-emulator-id", emulator.id);
+    card.dataset.emulatorId = emulator.id;
+    card.setAttribute("role", "listitem");
+    card.setAttribute("aria-label", emulator.name);
+    card.tabIndex = -1;
 
-    const formatDate = (date: Date) => {
-      return new Date(date).toLocaleDateString();
-    };
-
-    // Security: Validate and escape all user-provided data
+    // Security: escape all user-provided data
     const safeName = escapeHtml(emulator.name);
-    const safeType = escapeHtml(emulator.emulatorType);
+    const subtitle = this.subtitleFor(emulator);
     const showDescriptions = this.settings?.showDescriptions !== false;
     const safeDescription =
       emulator.description && showDescriptions
         ? escapeHtml(emulator.description)
         : "";
-    const safeId = escapeHtml(emulator.id);
 
+    card.innerHTML = `
+      ${this.iconFrameHtml(emulator)}
+      <div class="emulator-info">
+        <div class="emulator-name-row">
+          <span class="status-dot" aria-hidden="true"></span>
+          <h3 class="emulator-name">${safeName}</h3>
+        </div>
+        ${subtitle ? `<p class="emulator-subtitle">${escapeHtml(subtitle)}</p>` : ""}
+        ${safeDescription ? `<p class="emulator-description">${safeDescription}</p>` : ""}
+      </div>
+      ${this.moreButtonHtml()}
+    `;
+    // Attributes set via the DOM, not interpolated, so quotes need no escaping
+    card.querySelector(".emulator-subtitle")?.setAttribute("title", emulator.executablePath);
+    card.querySelector(".more-btn")?.setAttribute("aria-label", `More actions for ${emulator.name}`);
+
+    return card;
+  }
+
+  // Executable name, omitted when it only repeats the entry name
+  private subtitleFor(emulator: EmulatorConfig): string {
+    const exe = executableDisplayName(emulator.executablePath);
+    return exe.toLowerCase() === emulator.name.trim().toLowerCase() ? "" : exe;
+  }
+
+  private iconFrameHtml(emulator: EmulatorConfig): string {
     // Validate icon path for security
     const safeIconPath =
       emulator.iconPath && isValidFilePath(emulator.iconPath)
-        ? emulator.iconPath
+        ? escapeHtml(emulator.iconPath)
         : null;
+    return `<div class="icon-frame">${
+      safeIconPath
+        ? `<img src="file://${safeIconPath}" alt="" draggable="false">`
+        : ICONS.controller
+    }</div>`;
+  }
 
-    // Create icon element with safe data
-    const iconElement = safeIconPath
-      ? `<img src="file://${safeIconPath}" alt="${safeName}" class="emulator-icon" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-         <div class="emulator-icon-fallback" style="display: none;">${ICONS.controller}</div>`
-      : `<div class="emulator-icon-fallback">${ICONS.controller}</div>`;
-
-    const statsLine = emulator.lastLaunched
-      ? `${emulator.launchCount} launches · last ${formatDate(emulator.lastLaunched)}`
-      : `${emulator.launchCount} launches`;
-
-    card.innerHTML = `
-      <div class="emulator-card-content">
-        <div class="emulator-main">
-          <div class="emulator-icon-container">
-            ${iconElement}
-          </div>
-          <div class="emulator-info">
-            <h3 class="emulator-name">${safeName}</h3>
-            <span class="emulator-type">${safeType}</span>
-            ${
-              safeDescription
-                ? `<p class="emulator-description">${safeDescription}</p>`
-                : ""
-            }
-          </div>
-        </div>
-        <div class="emulator-actions">
-          <button class="action-btn edit-btn" title="Edit configuration" aria-label="Edit ${safeName}" data-emulator-id="${safeId}">
-            <span class="action-icon">${ICONS.edit}</span>
-          </button>
-          <button class="action-btn delete-btn" title="Remove emulator" aria-label="Delete ${safeName}" data-emulator-id="${safeId}">
-            <span class="action-icon">${ICONS.delete}</span>
-          </button>
-        </div>
-      </div>
-      <div class="emulator-launch-area">
-        <div class="emulator-stats">${statsLine}</div>
-        <button class="play-button" title="Launch ${safeName}" aria-label="Launch ${safeName}">
-          <span class="play-icon">${ICONS.play}</span>
-        </button>
-      </div>
-    `;
-
-    // Add click to launch
-    card.addEventListener("click", (e) => {
-      const target = e.target as HTMLElement;
-      if (!target.closest(".emulator-actions")) {
-        this.launchEmulator(emulator);
-      }
-    });
-
-    // Add play button event listener
-    const playButton = card.querySelector(".play-button");
-    playButton?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      this.launchEmulator(emulator);
-    });
-
-    // Add button event listeners
-    const editBtn = card.querySelector(".edit-btn");
-    const deleteBtn = card.querySelector(".delete-btn");
-
-    editBtn?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      this.editEmulator(emulator.id);
-    });
-
-    deleteBtn?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      this.deleteEmulator(emulator.id);
-    });
-
-    return card;
+  private moreButtonHtml(): string {
+    return `<button type="button" class="more-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="item-menu" tabindex="-1">${ICONS.more}</button>`;
   }
 
   // Keyboard focus management for modals: traps Tab/Shift+Tab inside the
@@ -722,7 +1036,7 @@ class VelocityLauncher {
       );
       if (modalTitle) modalTitle.textContent = "Add New Emulator";
       if (submitBtn)
-        submitBtn.innerHTML = '<span class="btn-icon">✓</span>Add Emulator';
+        submitBtn.textContent = "Add Emulator";
 
       if (this.typeOptions.length > 0) {
         this.selectTypeOption(
@@ -1061,6 +1375,9 @@ class VelocityLauncher {
   }
 
   private async launchEmulator(emulator: EmulatorConfig): Promise<void> {
+    // A click during launch would otherwise start a second process
+    if (this.launchingIds.has(emulator.id)) return;
+    this.launchingIds.add(emulator.id);
     try {
       // Check if emulator is already running
       const runningStatus = await window.electronAPI.isEmulatorRunning(
@@ -1074,7 +1391,6 @@ class VelocityLauncher {
         return;
       }
 
-      // Disable the play button while launching
       this.setEmulatorButtonState(emulator.id, "launching");
 
       const result = await window.electronAPI.launchEmulator(
@@ -1085,7 +1401,9 @@ class VelocityLauncher {
       );
 
       if (result.success) {
-        await window.electronAPI.incrementLaunchCount(emulator.id);
+        if (this.settings?.launchTracking !== false) {
+          await window.electronAPI.incrementLaunchCount(emulator.id);
+        }
         await this.loadSettings();
         this.setEmulatorButtonState(emulator.id, "running");
         this.renderEmulators();
@@ -1110,45 +1428,26 @@ class VelocityLauncher {
         "Failed to launch emulator. Please check the executable path.",
         "error"
       );
+    } finally {
+      this.launchingIds.delete(emulator.id);
     }
   }
 
+  // Shows launching/running state on both the grid card and the list row
   private setEmulatorButtonState(
     emulatorId: string,
     state: "stopped" | "launching" | "running"
   ): void {
-    const playButton = document.querySelector(
-      `[data-emulator-id="${emulatorId}"] .play-button`
-    ) as HTMLButtonElement;
-    const card = document.querySelector(
-      `[data-emulator-id="${emulatorId}"]`
-    ) as HTMLElement;
-
-    if (!playButton || !card) return;
-
-    // Remove all state classes
-    playButton.classList.remove("btn-launching", "btn-running");
-    card.classList.remove("emulator-launching", "emulator-running");
-
-    switch (state) {
-      case "launching":
-        playButton.disabled = true;
-        playButton.innerHTML = `<span class="play-icon">${ICONS.launching}</span>`;
-        playButton.classList.add("btn-launching");
-        card.classList.add("emulator-launching");
-        break;
-      case "running":
-        playButton.disabled = true;
-        playButton.innerHTML = `<span class="play-icon">${ICONS.running}</span>`;
-        playButton.classList.add("btn-running");
-        card.classList.add("emulator-running");
-        break;
-      case "stopped":
-      default:
-        playButton.disabled = false;
-        playButton.innerHTML = `<span class="play-icon">${ICONS.play}</span>`;
-        break;
-    }
+    const name = this.findEmulator(emulatorId)?.name ?? "";
+    const suffix = state === "stopped" ? "" : `, ${state}`;
+    const selector = `[data-emulator-id="${CSS.escape(emulatorId)}"]`;
+    document
+      .querySelectorAll<HTMLElement>(`.emulator-card${selector}, .list-item${selector}`)
+      .forEach((item) => {
+        item.classList.toggle("is-launching", state === "launching");
+        item.classList.toggle("is-running", state === "running");
+        item.setAttribute("aria-label", `${name}${suffix}`);
+      });
   }
 
   private editEmulator(id: string): void {
@@ -1189,7 +1488,7 @@ class VelocityLauncher {
     const submitBtn = document.querySelector("#add-emulator-modal .btn-submit");
     if (modalTitle) modalTitle.textContent = "Edit Emulator";
     if (submitBtn)
-      submitBtn.innerHTML = '<span class="btn-icon">✓</span>Update Emulator';
+      submitBtn.textContent = "Update Emulator";
   }
 
   private async deleteEmulator(id: string): Promise<void> {
@@ -1327,9 +1626,9 @@ class VelocityLauncher {
   private toggleTheme(): void {
     if (!this.settings) return;
 
-    const themes: Array<"auto" | "light" | "dark"> = ["auto", "light", "dark"];
-    const currentIndex = themes.indexOf(this.settings.theme);
-    const nextTheme = themes[(currentIndex + 1) % themes.length];
+    // Two states only: "auto" stays available in Settings. Cycling through it
+    // looked like a no-op whenever auto matched the current theme.
+    const nextTheme = this.effectiveTheme(this.settings.theme) === "dark" ? "light" : "dark";
 
     this.settings.theme = nextTheme;
     this.applyTheme(nextTheme);
@@ -1343,29 +1642,19 @@ class VelocityLauncher {
     // Update theme icon
     const themeIcon = document.getElementById("theme-icon");
     if (themeIcon) {
-      const effectiveTheme =
-        theme === "auto" ? (this.systemPrefersDark ? "dark" : "light") : theme;
-
-      const setLabel = (text: string) => {
-        themeIcon.parentElement?.setAttribute("title", text);
-        themeIcon.parentElement?.setAttribute("aria-label", text);
-      };
-
-      switch (theme) {
-        case "auto":
-          themeIcon.innerHTML = ICONS.monitor;
-          setLabel("Theme: Auto (follows system)");
-          break;
-        case "light":
-          themeIcon.innerHTML = ICONS.sun;
-          setLabel("Theme: Light");
-          break;
-        case "dark":
-          themeIcon.innerHTML = ICONS.moon;
-          setLabel("Theme: Dark");
-          break;
-      }
+      const next = this.effectiveTheme(theme) === "dark" ? "light" : "dark";
+      const current =
+        theme === "auto" ? "Auto (follows system)" : theme === "light" ? "Light" : "Dark";
+      const label = `Theme: ${current}. Switch to ${next} theme`;
+      themeIcon.parentElement?.setAttribute("title", label);
+      themeIcon.parentElement?.setAttribute("aria-label", label);
+      themeIcon.innerHTML =
+        theme === "auto" ? ICONS.monitor : theme === "light" ? ICONS.sun : ICONS.moon;
     }
+  }
+
+  private effectiveTheme(theme: "light" | "dark" | "auto"): "light" | "dark" {
+    return theme === "auto" ? (this.systemPrefersDark ? "dark" : "light") : theme;
   }
 
   private async saveSettings(): Promise<void> {
@@ -1810,8 +2099,8 @@ class VelocityLauncher {
     gridBtn?.setAttribute("aria-pressed", String(mode === "grid"));
     listBtn?.setAttribute("aria-pressed", String(mode === "list"));
 
-    // Update view display
-    this.updateViewDisplay();
+    // Only the visible view is built, so switching views re-renders
+    this.renderEmulators();
   }
 
   private updateViewDisplay(): void {
@@ -1882,66 +2171,31 @@ class VelocityLauncher {
   private createEmulatorListItem(emulator: EmulatorConfig): HTMLElement {
     const listItem = document.createElement("div");
     listItem.className = "list-item";
-    listItem.setAttribute("data-emulator-id", emulator.id);
+    listItem.dataset.emulatorId = emulator.id;
+    listItem.setAttribute("role", "listitem");
+    listItem.setAttribute("aria-label", emulator.name);
+    listItem.tabIndex = -1;
 
-    // Security: Escape all user-provided data
+    // Security: escape all user-provided data
     const safeName = escapeHtml(emulator.name);
-    const safeType = escapeHtml(emulator.emulatorType);
-    const safeId = escapeHtml(emulator.id);
-
-    // Validate icon path for security
-    const safeIconPath =
-      emulator.iconPath && isValidFilePath(emulator.iconPath)
-        ? emulator.iconPath
-        : null;
-
-    const iconElement = safeIconPath
-      ? `<img src="file://${safeIconPath}" alt="${safeName}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><span class="list-item-icon-fallback" style="display:none;">${ICONS.controller}</span>`
-      : `<span class="list-item-icon-fallback">${ICONS.controller}</span>`;
-
-    const formatDate = (date: Date) => {
-      return new Date(date).toLocaleDateString();
-    };
+    const safeExe = escapeHtml(executableDisplayName(emulator.executablePath));
 
     listItem.innerHTML = `
-      <div class="list-item-icon">${iconElement}</div>
-      <div class="list-item-name">${safeName}</div>
-      <div class="list-item-type">${safeType}</div>
-      <div class="list-item-stats">${emulator.launchCount} launches</div>
-      <div class="list-item-last">${
-        emulator.lastLaunched ? formatDate(emulator.lastLaunched) : "Never"
-      }</div>
+      <div class="list-item-name">
+        ${this.iconFrameHtml(emulator)}
+        <span class="status-dot" aria-hidden="true"></span>
+        <span class="list-item-title">${safeName}</span>
+      </div>
+      <div class="list-item-type">${safeExe}</div>
       <div class="list-item-actions">
-        <button class="btn btn-secondary edit-btn" title="Edit" aria-label="Edit ${safeName}" data-emulator-id="${safeId}">
-          <span class="btn-icon">${ICONS.edit}</span>
-        </button>
-        <button class="btn btn-danger delete-btn" title="Delete" aria-label="Delete ${safeName}" data-emulator-id="${safeId}">
-          <span class="btn-icon">${ICONS.delete}</span>
-        </button>
+        <button type="button" class="btn btn-primary launch-btn" tabindex="-1">Launch</button>
+        ${this.moreButtonHtml()}
       </div>
     `;
-
-    // Add click to launch
-    listItem.addEventListener("click", (e) => {
-      const target = e.target as HTMLElement;
-      if (!target.closest(".list-item-actions")) {
-        this.launchEmulator(emulator);
-      }
-    });
-
-    // Add button event listeners
-    const editBtn = listItem.querySelector(".edit-btn");
-    const deleteBtn = listItem.querySelector(".delete-btn");
-
-    editBtn?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      this.editEmulator(emulator.id);
-    });
-
-    deleteBtn?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      this.deleteEmulator(emulator.id);
-    });
+    // Attributes set via the DOM, not interpolated, so quotes need no escaping
+    listItem.querySelector(".list-item-type")?.setAttribute("title", emulator.executablePath);
+    listItem.querySelector(".launch-btn")?.setAttribute("aria-label", `Launch ${emulator.name}`);
+    listItem.querySelector(".more-btn")?.setAttribute("aria-label", `More actions for ${emulator.name}`);
 
     return listItem;
   }
@@ -1958,6 +2212,7 @@ class VelocityLauncher {
     // Create notification element
     const notification = document.createElement("div");
     notification.className = `notification notification-${type}`;
+    notification.setAttribute("role", type === "error" ? "alert" : "status");
     notification.textContent = message;
 
     // Add to body
@@ -1991,6 +2246,7 @@ class VelocityLauncher {
 
     const notification = document.createElement("div");
     notification.className = "notification notification-info notification-action";
+    notification.setAttribute("role", "status");
 
     const text = document.createElement("span");
     text.className = "notification-action-text";

@@ -78,6 +78,43 @@ export const isValidWorkingDirectory = (dirPath: string): boolean => {
   }
 };
 
+// Resolves the path for "Open Folder" from main-side storage by id, so the
+// renderer can never supply an arbitrary path to shell.showItemInFolder.
+export const resolveRevealPath = (
+  emulators: ReadonlyArray<{ id: string; executablePath: string }>,
+  emulatorId: unknown
+): string | null => {
+  if (typeof emulatorId !== "string" || !emulatorId) {
+    return null;
+  }
+  const emulator = emulators.find((e) => e.id === emulatorId);
+  if (!emulator || !isValidExecutablePath(emulator.executablePath)) {
+    return null;
+  }
+  return emulator.executablePath;
+};
+
+// openExternal hands the URL to the OS shell, so only allow https links to
+// the hosts the app actually links to (GitHub repo, donate page).
+const EXTERNAL_URL_HOSTS = ["github.com", "ko-fi.com"];
+
+export const isSafeExternalUrl = (url: unknown): boolean => {
+  if (typeof url !== "string") {
+    return false;
+  }
+  try {
+    const parsed = new URL(url);
+    return (
+      parsed.protocol === "https:" &&
+      EXTERNAL_URL_HOSTS.includes(parsed.hostname) &&
+      !parsed.username &&
+      !parsed.password
+    );
+  } catch {
+    return false;
+  }
+};
+
 // --- Renderer-process (display-domain) validation ---
 // renderer.ts is loaded as a plain <script> (no bundler, no module system) so
 // it keeps its own private copies of this same logic rather than importing

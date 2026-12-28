@@ -8,6 +8,8 @@ import {
   escapeHtmlForDisplay,
   isValidDisplayPath,
   sanitizeDisplayInput,
+  resolveRevealPath,
+  isSafeExternalUrl,
 } from "../security-utils";
 
 describe("isValidExecutablePath", () => {
@@ -242,5 +244,70 @@ describe("sanitizeDisplayInput", () => {
 
   it("defaults to a 1000 character limit", () => {
     expect(sanitizeDisplayInput("a".repeat(2000))).toHaveLength(1000);
+  });
+});
+
+describe("resolveRevealPath", () => {
+  let tmpDir: string;
+  let exe: string;
+
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "velocity-reveal-"));
+    exe = path.join(tmpDir, "pcsx2.exe");
+    fs.writeFileSync(exe, "");
+  });
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it("returns the stored path for a known id", () => {
+    expect(resolveRevealPath([{ id: "a", executablePath: exe }], "a")).toBe(exe);
+  });
+
+  it("returns null for an unknown id", () => {
+    expect(resolveRevealPath([{ id: "a", executablePath: exe }], "b")).toBeNull();
+  });
+
+  it("returns null for a non-string id", () => {
+    expect(resolveRevealPath([{ id: "a", executablePath: exe }], 42)).toBeNull();
+    expect(resolveRevealPath([{ id: "a", executablePath: exe }], "")).toBeNull();
+  });
+
+  it("returns null when the stored path fails validation", () => {
+    const txt = path.join(tmpDir, "notes.txt");
+    fs.writeFileSync(txt, "");
+    expect(resolveRevealPath([{ id: "a", executablePath: txt }], "a")).toBeNull();
+    expect(
+      resolveRevealPath([{ id: "b", executablePath: path.join(tmpDir, "gone.exe") }], "b")
+    ).toBeNull();
+  });
+});
+
+describe("isSafeExternalUrl", () => {
+  it("allows https links to the app's own hosts", () => {
+    expect(isSafeExternalUrl("https://github.com/Patonero/velocity")).toBe(true);
+    expect(isSafeExternalUrl("https://ko-fi.com/vonnycakes")).toBe(true);
+  });
+
+  it("rejects other schemes", () => {
+    expect(isSafeExternalUrl("http://github.com/x")).toBe(false);
+    expect(isSafeExternalUrl("file:///C:/Windows/System32/calc.exe")).toBe(false);
+    expect(isSafeExternalUrl("javascript:alert(1)")).toBe(false);
+    expect(isSafeExternalUrl("ms-settings:")).toBe(false);
+  });
+
+  it("rejects other and look-alike hosts", () => {
+    expect(isSafeExternalUrl("https://example.com")).toBe(false);
+    expect(isSafeExternalUrl("https://github.com.evil.test/x")).toBe(false);
+    expect(isSafeExternalUrl("https://evil.test/?u=github.com")).toBe(false);
+    expect(isSafeExternalUrl("https://github.com@evil.test/")).toBe(false);
+    expect(isSafeExternalUrl("https://user:pw@github.com/")).toBe(false);
+  });
+
+  it("rejects non-strings and malformed input", () => {
+    expect(isSafeExternalUrl(undefined)).toBe(false);
+    expect(isSafeExternalUrl({ href: "https://github.com" })).toBe(false);
+    expect(isSafeExternalUrl("not a url")).toBe(false);
   });
 });

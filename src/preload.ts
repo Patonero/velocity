@@ -1,7 +1,11 @@
-import { contextBridge, shell, ipcRenderer, dialog } from 'electron';
+import { contextBridge, shell, ipcRenderer, webUtils } from 'electron';
+import { isSafeExternalUrl } from './security-utils';
 
 contextBridge.exposeInMainWorld('electronAPI', {
-  openExternal: (url: string) => shell.openExternal(url),
+  openExternal: (url: string) =>
+    isSafeExternalUrl(url)
+      ? shell.openExternal(url)
+      : Promise.reject(new Error('Blocked external URL')),
   
   // Storage operations
   loadSettings: () => ipcRenderer.invoke('storage:load-settings'),
@@ -12,6 +16,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   incrementLaunchCount: (id: string) => ipcRenderer.invoke('storage:increment-launch-count', id),
   
   // File operations
+  // Absolute path of a file dropped onto the window (File.path was removed in Electron 32)
+  getPathForFile: (file: File) => webUtils.getPathForFile(file),
+  showInFolder: (emulatorId: string) => ipcRenderer.invoke('shell:show-in-folder', emulatorId),
   showOpenDialog: (options: any) => ipcRenderer.invoke('dialog:show-open-dialog', options),
   
   // Process operations
