@@ -3,6 +3,15 @@
 All notable changes to Velocity Launcher are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.6.1] - 2026-12-28
+
+### Changed
+- New app icon: a D-pad with a launch arrow. It replaces the old icon in the
+  app, installer, shortcuts, taskbar, and Settings > About.
+- The Windows icon now has 14 sizes (16 to 256 px), so it stays sharp at
+  125%, 150%, and 200% display scaling.
+- The splash screen shows the app icon instead of a generic gamepad.
+
 ## [1.6.0] - 2026-12-28
 
 ### Changed

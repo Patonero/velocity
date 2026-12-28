@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <defs>
+            <linearGradient id="g_a" x1="6" y1="8" x2="42" y2="56" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#6366F1"/>
+              <stop offset="100%" stop-color="#3730A3"/>
+            </linearGradient>
+            <linearGradient id="g_b" x1="34" y1="18" x2="60" y2="46" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#E0E7FF"/>
+              <stop offset="100%" stop-color="#A5B4FC"/>
+            </linearGradient>
+          </defs>
+          <!-- Top, Left, Bottom D-pad cross body -->
+          <path d="M22 10C22 7.791 23.791 6 26 6H34C36.209 6 38 7.791 38 10V22H22V10Z" fill="#6366F1"/>
+          <path d="M22 42H38V54C38 56.209 36.209 58 34 58H26C23.791 58 22 56.209 22 54V42Z" fill="url(#g_a)"/>
+          <path d="M6 26C6 23.791 7.791 22 10 22H38V42H10C7.791 42 6 40.209 6 38V26Z" fill="url(#g_a)"/>
+          <!-- Center pivot dimple -->
+          <circle cx="30" cy="32" r="4.2" fill="#3730A3" fill-opacity="0.45"/>
+          <!-- Right arm transformed into crisp launch arrowhead -->
+          <path d="M38 18.8C38 16.4 40.6 14.9 42.7 16.2L58.4 29.4C60.2 30.8 60.2 33.2 58.4 34.6L42.7 47.8C40.6 49.1 38 47.6 38 45.2V18.8Z" fill="url(#g_b)"/>
+</svg>

@@ -1,26 +1,15 @@
 # Assets Directory
 
-This directory contains static assets for the Velocity Launcher application.
+Application icon files for Velocity Launcher.
 
-## Required Files
+- `icon.svg` - Vector source. Not packaged.
+- `icon.ico` - Windows icon for the executable, installer, shortcuts, windows and taskbar.
+  - Sizes: 16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256.
+  - 256 px is PNG-compressed. Smaller sizes are 32-bit BMP.
+- `icon.png` - 512x512. Used by the splash screen, the About section and non-Windows windows.
 
-### Application Icon
-- **Filename**: `icon.png`
-- **Size**: 256x256 pixels (minimum)
-- **Format**: PNG with transparency support
-- **Purpose**: Used as the application icon in Windows
+## Changing the Icon
 
-### Optional Assets
-- Additional branding materials
-- Custom themes
-- Documentation images
-
-## Adding Your Icon
-
-1. Create or obtain a 256x256 pixel icon for Velocity Launcher
-2. Save it as `icon.png` in this directory
-3. The icon will be automatically included in builds
-
-## Default Behavior
-
-If no `icon.png` is provided, Electron will use a default icon during development and building.
+1. Edit `icon.svg`.
+2. Render each size from the SVG. Do not downscale one bitmap.
+3. Replace `icon.ico` and `icon.png`. Keep the filenames.
