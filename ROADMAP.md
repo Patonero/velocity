@@ -5,13 +5,8 @@ Rough, unpromised, and subject to change. Suggestions welcome via a
 
 ## Near term
 
-1. **Supported Electron version** - current security fixes ([#1](https://github.com/Patonero/velocity/issues/1))
-2. **Config protection** - atomic writes, a backup, and recovery from a
-   damaged file ([#2](https://github.com/Patonero/velocity/issues/2))
-3. **Launch error handling** - show a message when an emulator fails to
-   start ([#3](https://github.com/Patonero/velocity/issues/3))
-4. **Code signing** - a signed app and installer ([#4](https://github.com/Patonero/velocity/issues/4))
-5. **winget / Scoop packages** - install and update from the command line
+1. **Code signing** - a signed app and installer ([#4](https://github.com/Patonero/velocity/issues/4))
+2. **winget / Scoop packages** - install and update from the command line
    ([#5](https://github.com/Patonero/velocity/issues/5))
 
 ## Later

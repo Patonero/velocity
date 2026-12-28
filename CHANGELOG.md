@@ -3,6 +3,23 @@
 All notable changes to Velocity Launcher are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.6.2] - 2026-12-28
+
+### Fixed
+- A damaged config file no longer erases the emulator list. The app keeps a
+  backup of the previous save and restores it. The damaged file is kept.
+- Config saves are atomic, so a crash during a save cannot damage the file.
+- An emulator that requires administrator rights now shows an error when
+  Windows blocks it. Before, there was no message and the launch was counted.
+
+### Changed
+- File dialogs open in the Downloads folder by default.
+- The installer is larger (about 122 MB) because of the newer Electron version.
+
+### Security
+- Updated Electron from 37 to 45, which receives current Chromium security
+  fixes. Updated the auto-updater and its dependencies.
+
 ## [1.6.1] - 2026-12-28
 
 ### Changed
