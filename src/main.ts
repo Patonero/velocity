@@ -2,6 +2,7 @@ import { app, BrowserWindow, Menu, ipcMain, dialog, shell } from "electron";
 import { autoUpdater } from "electron-updater";
 import log from "electron-log/main";
 import { spawn } from "child_process";
+import { once } from "events";
 import * as path from "path";
 import * as fs from "fs";
 import { StorageService } from "./storage";
@@ -333,8 +334,7 @@ function setupIpcHandlers(): void {
         const child = spawn(executablePath, processArgs, options);
 
         child.on("error", (error) => {
-          console.error("Failed to launch emulator:", error);
-          throw error;
+          console.error("Emulator process error:", error);
         });
 
         // Detach the child process so it can run independently
@@ -363,21 +363,18 @@ function setupIpcHandlers(): void {
           }
         });
 
-        // Add timeout to prevent indefinite hanging
-        const timeout = setTimeout(() => {
-          if (!child.killed) {
-            console.log("Emulator launched successfully, pid:", child.pid);
-          }
-        }, 5000);
-
-        child.on("spawn", () => {
-          clearTimeout(timeout);
-        });
+        // Rejects if the process fails to start, so the catch below reports it
+        await once(child, "spawn");
 
         return { success: true, pid: child.pid };
       } catch (error) {
         console.error("Error launching emulator:", error);
-        return { success: false, error: (error as Error).message };
+        // Windows returns EACCES when the executable requires elevation
+        const message =
+          (error as NodeJS.ErrnoException).code === "EACCES"
+            ? "Windows denied access. The emulator may require administrator rights."
+            : (error as Error).message;
+        return { success: false, error: message };
       }
     }
   );
