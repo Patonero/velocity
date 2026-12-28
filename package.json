@@ -35,8 +35,8 @@
     "chokidar": "^4.0.3",
     "concurrently": "^9.2.0",
     "cross-env": "^10.0.0",
-    "electron": "^37.2.5",
-    "electron-builder": "^25.1.8",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "electron-reload": "^2.0.0-alpha.1",
     "jest": "^30.0.5",
     "jest-environment-jsdom": "^30.0.5",
@@ -142,6 +142,6 @@
   },
   "dependencies": {
     "electron-log": "^5.4.2",
-    "electron-updater": "^6.6.2"
+    "electron-updater": "^6.8.11"
   }
 }
