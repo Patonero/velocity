@@ -131,7 +131,7 @@ npm install
 npm run build        # compile TypeScript
 npm run electron     # run the app
 npm test             # run the Jest suite
-npm run dist:win     # build the installer locally into dist/
+npm run dist:win     # build the installer locally into release/
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow and
@@ -145,7 +145,6 @@ are in [ROADMAP.md](ROADMAP.md).
 
 - 🐛 [Report a bug](https://github.com/Patonero/velocity/issues/new?template=bug_report.md)
 - 💡 [Request a feature](https://github.com/Patonero/velocity/issues/new?template=feature_request.md)
-- 💬 [Discussions](https://github.com/Patonero/velocity/discussions)
 
 ## License
 
