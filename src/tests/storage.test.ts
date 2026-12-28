@@ -219,4 +219,42 @@ describe("StorageService", () => {
     expect(settings.emulators).toEqual([]);
     expect(settings.theme).toBe("auto");
   });
+
+  it("restores from the backup and keeps the damaged file", () => {
+    const service = new StorageService();
+    service.addEmulator(validEmulatorInput());
+    service.saveSettings(service.loadSettings());
+    const configFile = path.join(tmpDir, "velocity-launcher-config.json");
+    fs.writeFileSync(configFile, "{ not valid json", "utf-8");
+
+    // Same order as app startup: construct, load, save
+    const restarted = new StorageService();
+    const restored = restarted.loadSettings();
+    restarted.saveSettings(restored);
+
+    expect(restored.emulators).toHaveLength(1);
+    expect(restarted.loadSettings().emulators).toHaveLength(1);
+    const damaged = fs.readdirSync(tmpDir).filter((f) => f.includes(".damaged-"));
+    expect(damaged).toHaveLength(1);
+    expect(fs.readFileSync(path.join(tmpDir, damaged[0]), "utf-8")).toBe(
+      "{ not valid json"
+    );
+  });
+
+  it("restores from the backup when the config file is missing", () => {
+    const service = new StorageService();
+    service.addEmulator(validEmulatorInput());
+    service.saveSettings(service.loadSettings());
+    fs.rmSync(path.join(tmpDir, "velocity-launcher-config.json"));
+
+    expect(new StorageService().loadSettings().emulators).toHaveLength(1);
+  });
+
+  it("does not leak emulators into the defaults after a failed load", () => {
+    const service = new StorageService();
+    const configFile = path.join(tmpDir, "velocity-launcher-config.json");
+    fs.writeFileSync(configFile, "broken", "utf-8");
+    service.loadSettings().emulators.push({} as EmulatorConfig);
+    expect(service.loadSettings().emulators).toEqual([]);
+  });
 });

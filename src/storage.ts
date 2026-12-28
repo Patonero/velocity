@@ -60,6 +60,7 @@ export const sanitizeString = (str: string): string => {
 
 export class StorageService {
   private readonly configPath: string;
+  private readonly backupPath: string;
   private readonly defaultSettings: LauncherSettings = {
     emulators: [],
     theme: 'auto',
@@ -74,38 +75,66 @@ export class StorageService {
   constructor() {
     const userDataPath = app.getPath('userData');
     this.configPath = path.join(userDataPath, 'velocity-launcher-config.json');
+    this.backupPath = `${this.configPath}.bak`;
     this.ensureConfigExists();
   }
 
   private ensureConfigExists(): void {
-    if (!fs.existsSync(this.configPath)) {
+    if (!fs.existsSync(this.configPath) && !fs.existsSync(this.backupPath)) {
       this.saveSettings(this.defaultSettings);
     }
   }
 
   public loadSettings(): LauncherSettings {
     try {
-      const data = fs.readFileSync(this.configPath, 'utf-8');
-      const settings = JSON.parse(data) as LauncherSettings;
-      
-      // Convert date strings back to Date objects
-      settings.emulators = settings.emulators.map(emulator => ({
-        ...emulator,
-        dateAdded: new Date(emulator.dateAdded),
-        lastLaunched: emulator.lastLaunched ? new Date(emulator.lastLaunched) : undefined
-      }));
-      
-      return { ...this.defaultSettings, ...settings };
+      return this.readConfig(this.configPath);
     } catch (error) {
       console.error('Error loading settings:', error);
-      return this.defaultSettings;
+      this.keepDamagedConfig();
+    }
+
+    try {
+      return this.readConfig(this.backupPath);
+    } catch (error) {
+      console.error('Error loading settings backup:', error);
+      return { ...this.defaultSettings, emulators: [] };
+    }
+  }
+
+  private readConfig(filePath: string): LauncherSettings {
+    const settings = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as LauncherSettings;
+
+    // Convert date strings back to Date objects
+    settings.emulators = settings.emulators.map(emulator => ({
+      ...emulator,
+      dateAdded: new Date(emulator.dateAdded),
+      lastLaunched: emulator.lastLaunched ? new Date(emulator.lastLaunched) : undefined
+    }));
+
+    return { ...this.defaultSettings, ...settings };
+  }
+
+  // Move the unreadable file aside so the next save cannot overwrite it
+  private keepDamagedConfig(): void {
+    try {
+      if (fs.existsSync(this.configPath)) {
+        fs.renameSync(this.configPath, `${this.configPath}.damaged-${Date.now()}`);
+      }
+    } catch (error) {
+      console.error('Error keeping damaged settings file:', error);
     }
   }
 
   public saveSettings(settings: LauncherSettings): void {
     try {
       const data = JSON.stringify(settings, null, 2);
-      fs.writeFileSync(this.configPath, data, 'utf-8');
+      const tempPath = `${this.configPath}.tmp`;
+      // flush: the data must reach the disk before the rename replaces the old file
+      fs.writeFileSync(tempPath, data, { encoding: 'utf-8', flush: true });
+      if (fs.existsSync(this.configPath)) {
+        fs.copyFileSync(this.configPath, this.backupPath);
+      }
+      fs.renameSync(tempPath, this.configPath);
     } catch (error) {
       console.error('Error saving settings:', error);
       throw error;

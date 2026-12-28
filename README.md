@@ -79,6 +79,7 @@ keyboard) to show its `⋯` menu with **Edit**, **Open Folder**, and **Delete**
 | What | Where |
 | --- | --- |
 | Config | `%APPDATA%\velocity\velocity-launcher-config.json` |
+| Config backup | `%APPDATA%\velocity\velocity-launcher-config.json.bak` (used if the config is damaged) |
 | Icon cache | `%APPDATA%\velocity\icons\` |
 
 To back up, copy the whole `%APPDATA%\velocity\` folder. Advanced users can edit
