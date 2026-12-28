@@ -81,6 +81,22 @@ Velocity Launcher is a security-hardened Electron-based emulator management appl
 - Prevents path traversal, protocol injection, and control characters
 - Special handling for colon placement in Windows paths
 
+### Open Folder
+**Location**: `src/main.ts` (`shell:show-in-folder`), `src/security-utils.ts` (`resolveRevealPath`)
+- Takes only an emulator **id** from the renderer; the path is looked up in main-side storage
+- Stored path is re-checked with `isValidExecutablePath` before `shell.showItemInFolder`
+- Do not add renderer-supplied paths to this or any other `shell.*` call
+
+### External Links
+**Location**: `src/preload.ts` (`openExternal`), `src/security-utils.ts` (`isSafeExternalUrl`)
+- Only `https:` URLs on `EXTERNAL_URL_HOSTS` (github.com, ko-fi.com) reach `shell.openExternal`
+- Add a host to the allowlist when adding a new link; never loosen the scheme check
+
+### Drag and Drop
+- `preload.ts` exposes `getPathForFile` (`webUtils.getPathForFile`; `File.path` was removed in Electron 32)
+- `renderer.ts` `setupFileDrop` always calls `preventDefault` on `dragover`/`drop`, otherwise Chromium navigates the window to the dropped file
+- A dropped path only fills the form field; it is validated again on save and on launch
+
 ### Input Validation
 **Location**: `src/storage.ts` (`isValidEmulatorData`, `sanitizeString`)
 - Comprehensive validation for all emulator data
@@ -102,6 +118,25 @@ Velocity Launcher is a security-hardened Electron-based emulator management appl
 - **Preload Script** - Controlled API exposure via contextBridge
 - **IPC Handlers** - All operations validated before execution
 - **Content Security Policy** - Prevents XSS and code injection
+
+### Renderer UI Patterns
+- Grid cards and list rows use **one delegated set of listeners per container**
+  (`bindItemContainer` in `renderer.ts`): click launches, `.more-btn` opens the
+  overflow menu, `contextmenu` opens the full menu, `keydown` does arrow-key
+  navigation. Do not add per-card listeners.
+- One shared in-DOM menu (`#item-menu` in `index.html`) serves both the `⋯`
+  button and right-click. Items marked `data-full-only` show only in the
+  right-click / keyboard menu.
+- Cards/rows use a roving `tabindex`: only the current item and its buttons
+  are in the Tab order. `focusedEmulatorId` survives re-renders.
+- Only the visible view is built (`renderEmulators`); `setViewMode` re-renders.
+  Do not query the hidden view's DOM for items.
+- Running/launching state is the `is-running` / `is-launching` class on the
+  card **and** the row (`setEmulatorButtonState`). It is re-applied after each
+  render from `launchingIds` and one `getRunningEmulators()` call.
+- The CSP (`script-src 'self'`) blocks inline handlers such as `onerror=`.
+  Image fallback is a capture-phase `error` listener on the container.
+- Icon SVGs: copy exact Heroicons v2 paths; do not draw icons by hand.
 
 ### Startup & Update Flow (IMPORTANT)
 The splash window and the main window are created **together** at

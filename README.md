@@ -33,9 +33,9 @@ grid or list to launch from. Free, open source, no account, no telemetry.
 - **Search & sort** - filter instantly; sort by name, date added, last launched, launch count, or system type
 - **Grid or list view** - with adjustable card density
 - **Auto, light & dark themes** - follows your system by default
-- **Usage stats** - launch counts and last-played dates
+- **Usage-aware sorting** - sort by last launched or launch count (tracked in the background)
 - **Silent auto-updates** - new versions install in the background, no wizard, no clicks
-- **Keyboard friendly** - full focus management and screen-reader labels
+- **Keyboard friendly** - `/` or `Ctrl+K` to search, arrow keys to move between emulators, `Enter` to launch, plus screen-reader labels
 - **Security-hardened** - input validation, path-traversal checks, and safe process spawning throughout, with automated tests on the security-critical logic
 
 ## Install
@@ -54,7 +54,7 @@ on first launch.
 
 ## Adding an emulator
 
-1. Click **Add Emulator**.
+1. Click **Add Emulator**, or drag the emulator's `.exe` onto the window.
 2. Fill in:
    - **Name** - e.g. "PlayStation 2"
    - **Type** - type to filter the system list instead of scrolling it
@@ -65,8 +65,10 @@ on first launch.
 
 ![Searching for a system type](docs/images/add-emulator-dialog.png)
 
-Then click any card to launch, or the play button for an explicit launch. Edit
-with the pencil icon, remove with the trash icon (with a confirmation).
+Then click any card or row to launch it. Hover a card (or focus it with the
+keyboard) to show its `⋯` menu with **Edit**, **Open Folder**, and **Delete**
+(Delete asks for confirmation). Right-click a card or row, or press `Shift+F10`, for **Launch**,
+**Edit**, **Open Folder**, and **Delete**.
 
 ![List view](docs/images/list-view.png)
 
@@ -114,6 +116,7 @@ untrusted input:
   through a shell
 - **Safe icon extraction** - parameterized PowerShell, no string interpolation
 - **XSS protection** - HTML escaping plus a Content Security Policy in the renderer
+- **Locked-down links** - only `https` links to the project's own pages can open in your browser
 - **Tested** - the path/argument/storage validation logic has automated coverage,
   and CI runs the suite on every push
 

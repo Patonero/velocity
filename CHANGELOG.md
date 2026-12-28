@@ -3,6 +3,65 @@
 All notable changes to Velocity Launcher are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.6.0] - 2026-12-28
+
+### Changed
+- New minimal look: neutral charcoal surfaces (and a matching neutral light
+  theme), a monochrome accent, and no glow. System labels are plain text
+  instead of bordered pills.
+- One compact toolbar row. The in-window "Velocity Launcher" heading is
+  gone (the title bar already shows it), and "Add Emulator" is now a
+  secondary button so the library is the focus.
+- Cards are compact tiles: click anywhere to launch. The play button,
+  footer, and launch-count / last-launched text are removed. Launch
+  tracking still runs, so sorting by "Last Used" and "Launch Count" works
+  as before.
+- Every icon sits in the same fixed-size frame, so icons with and without
+  their own background line up.
+- The subtitle under each name is now the emulator's executable name (full
+  path on hover), and it is hidden when it only repeats the name.
+- List view has three columns: Name, Emulator, and actions. Stats and
+  Last Used columns are removed. Launch and `⋯` appear on row hover/focus.
+- Edit and Delete moved from always-visible buttons into a `⋯` menu that
+  appears on hover or keyboard focus. The menu also has Open Folder.
+- Add/Edit, Settings, Delete-confirmation, and Update dialogs use the same
+  compact layout as the main window: 32px controls, smaller headings, no
+  nested boxes, and action buttons that stay visible while the form
+  scrolls. Working Directory and Launch Arguments are stacked instead of
+  side by side.
+- About tab shows the app icon and has a flat layout.
+- Thin neutral scrollbars replace the default bright ones.
+- The theme button switches between light and dark. "Auto" is still in
+  Settings. Before, the button also cycled through "Auto", which often
+  looked like a no-op.
+- The empty state is one line and an Add button, without the onboarding
+  steps.
+- Only the visible view (grid or list) is built, and running status is
+  checked with one call per render instead of one per emulator.
+
+### Added
+- Right-click menu on cards and rows: Launch, Edit, Open Folder, Delete.
+  "Open Folder" shows the emulator's executable in File Explorer.
+- Keyboard shortcuts: `/` or `Ctrl+K` focuses search, `Esc` closes the
+  menu or clears search, arrow keys move between emulators, `Enter`
+  launches, `Shift+F10` / the Menu key opens the item menu.
+- The list view now shows when an emulator is running, like the grid.
+- Drag an emulator's `.exe` onto the window to open the Add dialog with
+  the path filled in.
+- Toast messages are announced by screen readers.
+
+### Fixed
+- Broken icon files now fall back to the controller icon. The old inline
+  `onerror` fallback was blocked by the Content Security Policy.
+- Clicking an emulator again while it was still launching could start a
+  second copy.
+- Turning off "Launch Tracking" in Settings had no effect. Launches are
+  no longer counted while it is off.
+
+### Security
+- External links open only for `https` URLs on the app's own hosts
+  (GitHub, Ko-fi). Before, any URL the page passed was handed to the OS.
+
 ## [1.5.7] - 2026-09-10
 
 ### Fixed
