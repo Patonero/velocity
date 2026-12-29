@@ -1166,6 +1166,44 @@ body {
 
 
 /* Confirmation Modal Styles */
+.empty-content .find-emulators-btn {
+    margin-top: 8px;
+}
+
+.form-actions .find-emulators-btn {
+    margin-right: auto;
+}
+
+.find-list {
+    padding: 8px 20px;
+}
+
+.find-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    cursor: pointer;
+}
+
+.find-item-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-size: 0.875rem;
+    color: var(--text-primary);
+}
+
+.find-item-path {
+    overflow-wrap: anywhere;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.find-note {
+    padding: 0 20px 12px;
+}
+
 .confirmation-modal-content {
     max-width: 400px;
 }

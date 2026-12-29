@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   removeEmulator: (id: string) => ipcRenderer.invoke('storage:remove-emulator', id),
   incrementLaunchCount: (id: string) => ipcRenderer.invoke('storage:increment-launch-count', id),
   
+  findEmulators: () => ipcRenderer.invoke('emulators:find'),
+  addFoundEmulators: (indexes: number[]) => ipcRenderer.invoke('emulators:add-found', indexes),
   exportSettings: () => ipcRenderer.invoke('storage:export'),
   importSettings: () => ipcRenderer.invoke('storage:import'),
   

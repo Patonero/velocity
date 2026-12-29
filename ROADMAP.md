@@ -14,8 +14,6 @@ Rough, unpromised, and subject to change. Suggestions welcome via a
 
 ## Later
 
-- **Find installed emulators** - pick a folder and add several at once, if there
-  is interest ([#21](https://github.com/Patonero/velocity/issues/21))
 - **Emulator update checks** - only if users ask for it ([#17](https://github.com/Patonero/velocity/issues/17))
 - **Code signing** - a signed app and installer ([#4](https://github.com/Patonero/velocity/issues/4))
 - **macOS / Linux builds** - only if there is demand. The blockers are

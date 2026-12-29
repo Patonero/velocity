@@ -123,6 +123,14 @@ interface ElectronAPI {
   ) => Promise<boolean>;
   removeEmulator: (id: string) => Promise<boolean>;
   incrementLaunchCount: (id: string) => Promise<void>;
+  findEmulators: () => Promise<{
+    success: boolean;
+    canceled?: boolean;
+    error?: string;
+    found?: Array<{ executablePath: string; name: string; emulatorType: string }>;
+    truncated?: boolean;
+  }>;
+  addFoundEmulators: (indexes: number[]) => Promise<{ count: number; failed: number }>;
   exportSettings: () => Promise<TransferResult>;
   importSettings: () => Promise<TransferResult>;
   showOpenDialog: (options: any) => Promise<any>;
@@ -183,6 +191,7 @@ class VelocityLauncher {
   private emulatorGrid: HTMLElement | null = null;
   private emulatorList: HTMLElement | null = null;
   private emptyState: HTMLElement | null = null;
+  private addingFound = false;
   private addEmulatorModal: HTMLElement | null = null;
   private emulatorForm: HTMLFormElement | null = null;
   private confirmationModal: HTMLElement | null = null;
@@ -263,6 +272,17 @@ class VelocityLauncher {
     addFirstEmulatorBtn?.addEventListener("click", () => {
       this.showAddEmulatorModal();
     });
+
+    document.querySelectorAll<HTMLButtonElement>(".find-emulators-btn").forEach((btn) =>
+      btn.addEventListener("click", () => this.findEmulators(btn))
+    );
+    document
+      .getElementById("find-form")
+      ?.addEventListener("submit", (e) => this.addFoundEmulators(e));
+    document.getElementById("find-list")?.addEventListener("change", () => this.updateFindCount());
+    ["find-cancel-btn", "find-close-btn"].forEach((id) =>
+      document.getElementById(id)?.addEventListener("click", () => this.hideFindModal())
+    );
 
     // Modal controls
     const closeModalBtn = document.getElementById("close-modal-btn");
@@ -511,6 +531,8 @@ class VelocityLauncher {
         !this.confirmationModal.classList.contains("hidden")
       ) {
         this.hideConfirmationModal();
+      } else if (!document.getElementById("find-modal")?.classList.contains("hidden")) {
+        this.hideFindModal();
       } else if (
         this.addEmulatorModal &&
         !this.addEmulatorModal.classList.contains("hidden")
@@ -1036,8 +1058,119 @@ class VelocityLauncher {
     this.focusTrapStack.pop()?.();
   }
 
+  private async findEmulators(button: HTMLButtonElement): Promise<void> {
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = "Searching...";
+    try {
+      const result = await window.electronAPI.findEmulators();
+      if (result.canceled) return;
+      if (!result.success || !result.found) {
+        this.showNotification(`Search failed: ${result.error}`, "error");
+      } else if (result.found.length === 0) {
+        this.showNotification(
+          result.truncated
+            ? "No new emulators found. The folder is too large to search fully, so pick a smaller one."
+            : "No new emulators found in that folder.",
+          "info"
+        );
+      } else {
+        this.showFindModal(result.found, result.truncated === true);
+      }
+    } finally {
+      button.disabled = false;
+      button.textContent = label;
+    }
+  }
+
+  private showFindModal(
+    found: Array<{ executablePath: string; name: string; emulatorType: string }>,
+    truncated: boolean
+  ): void {
+    const modal = document.getElementById("find-modal");
+    const list = document.getElementById("find-list");
+    if (!modal || !list) return;
+    if (this.addEmulatorModal && !this.addEmulatorModal.classList.contains("hidden")) {
+      this.hideAddEmulatorModal();
+    }
+
+    list.replaceChildren(
+      ...found.map((emulator, index) => {
+        const row = document.createElement("label");
+        row.className = "find-item";
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = true;
+        checkbox.value = String(index);
+        const text = document.createElement("span");
+        text.className = "find-item-text";
+        const name = document.createElement("strong");
+        name.textContent = `${emulator.name} (${emulator.emulatorType})`;
+        const filePath = document.createElement("span");
+        filePath.className = "find-item-path";
+        filePath.textContent = emulator.executablePath;
+        text.append(name, filePath);
+        row.append(checkbox, text);
+        return row;
+      })
+    );
+    document.getElementById("find-truncated")?.classList.toggle("hidden", !truncated);
+    this.updateFindCount();
+    modal.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    this.trapFocus(modal, list.querySelector("input"));
+  }
+
+  private hideFindModal(): void {
+    // Closing while adding would let a settings change overwrite the new entries
+    if (this.addingFound) return;
+    document.getElementById("find-modal")?.classList.add("hidden");
+    document.body.style.overflow = "";
+    this.releaseFocusTrap();
+  }
+
+  private selectedFound(): number[] {
+    return Array.from(
+      document.querySelectorAll<HTMLInputElement>("#find-list input:checked")
+    ).map((input) => Number(input.value));
+  }
+
+  private updateFindCount(): void {
+    const button = document.getElementById("find-add-btn") as HTMLButtonElement;
+    const count = this.selectedFound().length;
+    button.disabled = count === 0;
+    button.textContent = `Add ${count}`;
+  }
+
+  private async addFoundEmulators(e: Event): Promise<void> {
+    e.preventDefault();
+    if (this.addingFound) return;
+    this.addingFound = true;
+    const button = document.getElementById("find-add-btn") as HTMLButtonElement;
+    button.disabled = true;
+    button.textContent = "Adding...";
+    try {
+      const { count, failed } = await window.electronAPI.addFoundEmulators(this.selectedFound());
+      await this.loadSettings();
+      this.renderEmulators();
+      this.showNotification(
+        `Added ${count} emulator(s).${failed ? ` ${failed} could not be added.` : ""}`,
+        failed ? "error" : "success"
+      );
+    } catch (error) {
+      console.error("Error adding found emulators:", error);
+      this.showNotification("Failed to add emulators. Please try again.", "error");
+    } finally {
+      this.addingFound = false;
+      this.hideFindModal();
+    }
+  }
+
   private showAddEmulatorModal(): void {
     if (!this.addEmulatorModal) return;
+    document
+      .querySelector("#add-emulator-modal .find-emulators-btn")
+      ?.classList.toggle("hidden", this.currentEditingId !== null);
     this.addEmulatorModal.classList.remove("hidden");
     document.body.style.overflow = "hidden";
 
