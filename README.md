@@ -33,13 +33,14 @@ telemetry.
 
 ## Features
 
+- **Find in a Folder** - pick your emulator folder and add everything it recognizes at once
 - **Any emulator** - anything with an executable, plus custom arguments and a working directory
 - **Automatic icons** - extracted straight from the emulator's `.exe`
 - **Search & sort** - filter instantly; sort by name, date added, last launched, launch count, or system type
 - **Grid or list view** - with adjustable card density
 - **Auto, light & dark themes** - follows your system by default
 - **Export & import** - back up your emulators and settings, or move them to another PC
-- **Silent auto-updates** - new versions install in the background, no wizard, no clicks
+- **Automatic updates** - new versions download in the background and install when you restart the app
 - **Keyboard friendly** - `/` or `Ctrl+K` to search, arrow keys to move between emulators, `Enter` to launch, plus screen-reader labels
 - **Careful with input** - paths and arguments are validated, and launches never go through a shell
 
@@ -65,11 +66,16 @@ gh attestation verify velocity-<version>-x64.exe --repo Patonero/velocity
 Requires Windows 10 or later. Config lives in `%APPDATA%\velocity\` and is created
 on first launch.
 
+To uninstall, use Windows **Settings → Apps**. Your config stays in
+`%APPDATA%\velocity\`. Delete that folder to remove it.
+
 ## Adding emulators
 
 **Several at once:** click **Add Emulator**, then **Find in a Folder**, and pick the
 folder that holds your emulators. Tick the ones you want. It recognizes common
 emulators by file name, and searches four folder levels down.
+
+![Emulators found in a folder](docs/images/find-in-folder.png)
 
 **One at a time:**
 
@@ -123,9 +129,9 @@ the JSON directly - each emulator entry looks like:
 ## How updates work
 
 The app checks GitHub for a newer release shortly after startup. If there is one,
-it downloads and installs it silently in the background (delta patches when
-possible) and applies it on the next launch - no prompts. Update behaviour can be
-adjusted in **Settings → General**.
+it downloads in the background (delta patches when possible). Click **Restart**
+when the app tells you the update is ready, or it installs when you close the app.
+To turn this off, use **Settings → General → Automatic Updates**.
 
 ## Security
 
@@ -142,7 +148,7 @@ untrusted input:
 - **Tested** - the path/argument/storage validation logic has automated coverage,
   and CI runs the suite on every push
 
-See [`CLAUDE.md`](CLAUDE.md) for the full security architecture, and
+See [`AGENTS.md`](AGENTS.md) for the full security architecture, and
 [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ## Building from source
@@ -163,8 +169,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow and
 ## Contributing
 
 Contributions welcome - see [CONTRIBUTING.md](CONTRIBUTING.md). Good places to
-start: localization, themes, macOS/Linux support, bug reports. Longer-term plans
-are in [ROADMAP.md](ROADMAP.md).
+start: bug reports, and emulators that **Find in a Folder** does not recognize
+(`KNOWN_EMULATORS` in `src/emulator-finder.ts`). For a larger change, open an issue
+first. Plans are in [ROADMAP.md](ROADMAP.md).
 
 - 🐛 [Report a bug](https://github.com/Patonero/velocity/issues/new?template=bug_report.md)
 - 💡 [Request a feature](https://github.com/Patonero/velocity/issues/new?template=feature_request.md)

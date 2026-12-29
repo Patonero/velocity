@@ -5,6 +5,8 @@ Electron app, so a couple of things matter more here than in a typical project.
 
 ## Getting set up
 
+You need Windows 10 or later and Node.js 22.12 or later.
+
 ```bash
 git clone https://github.com/Patonero/velocity.git
 cd velocity
@@ -12,6 +14,9 @@ npm install
 npm run dev          # build + launch in development mode (devtools enabled)
 npm run dev:watch    # same, plus rebuild + relaunch on file changes
 ```
+
+Development runs use the same data folder as the installed app
+(`%APPDATA%\velocity`). Export your emulators first in **Settings → General**.
 
 Other useful commands:
 
@@ -25,7 +30,7 @@ npm run test:watch   # run tests in watch mode
 changes to `renderer/` reload the page without a restart.
 
 CI (`.github/workflows/ci.yml`) runs `npm test` and `npm run build` on every
-push and PR to `main`, so a failing test blocks the merge. Releases are cut
+push and PR to `main`, and both must pass before a merge. Releases are cut
 separately from a `vX.Y.Z` tag - see [VERSIONING.md](VERSIONING.md).
 
 ## Before you open a PR
@@ -47,7 +52,7 @@ separately from a `vX.Y.Z` tag - see [VERSIONING.md](VERSIONING.md).
   type needs fixing somewhere, not silencing.
 - **Validate and sanitize at the boundary.** Anything touching a file path,
   a spawned process, or user-provided text should be validated before it's
-  trusted - see the Security Architecture section of `CLAUDE.md` for the
+  trusted - see the Security architecture section of `AGENTS.md` for the
   existing patterns and where they live.
 
 ## Reporting bugs / requesting features
@@ -64,7 +69,7 @@ Report security problems privately - see [SECURITY.md](SECURITY.md).
 - `PascalCase` for classes/interfaces, `camelCase` for variables/functions,
   `kebab-case` for HTML ids/CSS classes
 - Prefer editing existing files and reusing existing patterns over
-  introducing new ones - `CLAUDE.md` documents the conventions this
+  introducing new ones - `AGENTS.md` documents the conventions this
   codebase already follows
 
 That's it - open a PR and we'll go from there.
