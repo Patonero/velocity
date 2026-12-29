@@ -5,14 +5,14 @@ Rough, unpromised, and subject to change. Suggestions welcome via a
 
 ## Near term
 
-1. **Code signing** - a signed app and installer ([#4](https://github.com/Patonero/velocity/issues/4))
-2. **winget / Scoop packages** - install and update from the command line
+1. **winget / Scoop packages** - install and update from the command line
    ([#5](https://github.com/Patonero/velocity/issues/5))
 
 ## Later
 
 - **Import / export** - move emulators and settings between PCs
   ([#6](https://github.com/Patonero/velocity/issues/6))
+- **Code signing** - a signed app and installer ([#4](https://github.com/Patonero/velocity/issues/4))
 - **macOS / Linux builds** - only if there is demand. The blockers are
   platform-specific icon extraction, path validation, and process launching
   ([#7](https://github.com/Patonero/velocity/issues/7))
