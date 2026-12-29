@@ -7,7 +7,6 @@ Rough, unpromised, and subject to change. Suggestions welcome via a
 
 1. **winget / Scoop packages** - install and update from the command line
    ([#5](https://github.com/Patonero/velocity/issues/5))
-
 2. **Easier to find** - clear search wording and an accurate comparison
    ([#14](https://github.com/Patonero/velocity/issues/14))
 3. **Easier to trust** - build attestations and fewer, larger releases
