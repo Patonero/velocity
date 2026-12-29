@@ -218,6 +218,15 @@ describe("IconService", () => {
     jest.useRealTimers();
   });
 
+  it("removes only the icon of the given emulator", () => {
+    const icons = path.join(tmpDir, "icons");
+    ["a.png", "b.png"].forEach((f) => fs.writeFileSync(path.join(icons, f), ""));
+    service.removeIcon("../icons/a");
+    service.removeIcon("a");
+    service.removeIcon("missing");
+    expect(fs.readdirSync(icons)).toEqual(["b.png"]);
+  });
+
   describe("cleanupUnusedIcons", () => {
     it("removes icon files whose id is no longer active and keeps the rest", async () => {
       fs.mkdirSync(iconsDir, { recursive: true });

@@ -117,6 +117,28 @@ describe("StorageService", () => {
     ).toThrow();
   });
 
+  it("saves preferences without touching the stored emulators", () => {
+    const service = new StorageService();
+    const stale = service.loadSettings();
+    const id = service.addEmulator(validEmulatorInput());
+
+    service.savePreferences({ ...stale, theme: "dark", gridSize: "huge" });
+
+    const settings = service.loadSettings();
+    expect(settings.emulators.map((e) => e.id)).toEqual([id]);
+    expect(settings.theme).toBe("dark");
+    expect(settings.gridSize).toBe("medium");
+  });
+
+  it("keeps quotes and other path characters in arguments", () => {
+    const service = new StorageService();
+    const args = '--rom "C:\\Rock & Roll\\Kirby\'s.iso"';
+    const id = service.addEmulator(validEmulatorInput({ arguments: args }));
+    expect(service.loadSettings().emulators[0].arguments).toBe(args);
+    service.updateEmulator(id, { arguments: `${args} --full` });
+    expect(service.loadSettings().emulators[0].arguments).toBe(`${args} --full`);
+  });
+
   it("adds a valid emulator and generates an id", () => {
     const service = new StorageService();
     const id = service.addEmulator(validEmulatorInput());

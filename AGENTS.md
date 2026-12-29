@@ -66,16 +66,16 @@ Treat the renderer as untrusted. It has context isolation and no Node.js access.
 Validate in the main process, also when the renderer already checked the value.
 
 Known gaps. Do not copy these patterns:
-- `storage:save-settings` and `updateEmulator` store renderer data without full
-  validation.
+- `updateEmulator` stores the paths that the renderer sends without validation.
 - `process:launch-emulator` takes the path and arguments from the renderer, not
   from storage by id. `isValidExecutablePath` is the gate.
 
 ### Launching
 `security-utils.ts`, used by `main.ts`
 - `isValidExecutablePath` and `isValidWorkingDirectory` run before `spawn()`.
-- `sanitizeArguments` splits on spaces, drops arguments that match a blocked
-  pattern without a message, and keeps at most 50. Quotes do not group words.
+- `sanitizeArguments` splits on spaces, and double quotes group words. It drops
+  blocked arguments and keeps at most 50. `findBlockedArgument` runs first, so the
+  launch fails with a message instead.
 - Known weakness, also in `isValidIconPath`: `path.normalize` resolves `..` in a rooted path before the
   `includes('..')` check. That check stops only relative paths. The existence,
   extension and file checks do the real work.
@@ -96,7 +96,8 @@ Known gaps. Do not copy these patterns:
 - PowerShell gets its values as script parameters. Never build a command from
   strings.
 - All extractions share one script file. Run them one at a time.
-- `extractIcon` returns an existing icon for the id without a new extraction.
+- `extractIcon` returns an existing icon for the id. Call `removeIcon` first when the
+  executable changes.
 - Extraction skips network paths, so an imported file cannot start an SMB
   connection.
 
@@ -111,9 +112,11 @@ Known gaps. Do not copy these patterns:
 
 ## Settings
 
-- The renderer saves its whole cached settings object, emulators included. After a
-  change in the main process, call `loadSettings()` before the next save, or the
-  save removes the change.
+- The renderer sends its whole cached settings object. `savePreferences` keeps the
+  stored emulators and validates the rest. Never save the renderer's emulator list,
+  because it can be out of date.
+- Only one instance runs per data folder. A development run exits if the installed
+  app is open.
 - Save only through `saveSettings()` in `storage.ts`. It writes a temporary file,
   keeps a `.bak`, then renames.
 - A new setting needs a change in `types.ts`, the interface copy in `renderer.ts`,

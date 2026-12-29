@@ -30,31 +30,34 @@ export const isValidExecutablePath = (filePath: string): boolean => {
   }
 };
 
-export const sanitizeArguments = (args: string): string[] => {
-  if (!args || typeof args !== "string") {
-    return [];
-  }
+// Splits on whitespace. Double quotes group words, and an unclosed quote runs to the end.
+const splitArguments = (args: unknown): string[] =>
+  typeof args === "string"
+    ? (args.match(/(?:"[^"]*(?:"|$)|[^\s"])+/g) ?? [])
+        .map((arg) => arg.replace(/"/g, ""))
+        .filter((arg) => arg.length > 0)
+    : [];
 
-  return args
-    .split(" ")
-    .map((arg) => arg.trim())
-    .filter((arg) => arg.length > 0)
-    .filter((arg) => {
-      const dangerousPatterns = [
-        /[;&|`$(){}[\]<>]/, // Shell metacharacters
-        /^-{1,2}exec/i, // Execution flags
-        /\.\.\//,
-        /\.\.\\/, // Path traversal
-        /cmd/i,
-        /powershell/i,
-        /bash/i,
-        /sh$/i, // Shell commands
-      ];
+const isDangerousArgument = (arg: string): boolean =>
+  [
+    /[;&|`$(){}[\]<>]/, // Shell metacharacters
+    /^-{1,2}exec/i, // Execution flags
+    /\.\.\//,
+    /\.\.\\/, // Path traversal
+    /cmd/i,
+    /powershell/i,
+    /bash/i,
+    /sh$/i, // Shell commands
+  ].some((pattern) => pattern.test(arg));
 
-      return !dangerousPatterns.some((pattern) => pattern.test(arg));
-    })
+export const sanitizeArguments = (args: string): string[] =>
+  splitArguments(args)
+    .filter((arg) => !isDangerousArgument(arg))
     .slice(0, 50); // Limit number of arguments
-};
+
+// The first argument that sanitizeArguments would drop, so the user can be told
+export const findBlockedArgument = (args: unknown): string | undefined =>
+  splitArguments(args).find((arg, index) => index >= 50 || isDangerousArgument(arg));
 
 export const isValidWorkingDirectory = (dirPath: string): boolean => {
   try {

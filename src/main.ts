@@ -14,6 +14,7 @@ import { AppState, classifyLaunch, LaunchKind } from "./app-state";
 import {
   isValidExecutablePath,
   sanitizeArguments,
+  findBlockedArgument,
   isValidWorkingDirectory,
   resolveRevealPath,
 } from "./security-utils";
@@ -244,7 +245,7 @@ function setupIpcHandlers(): void {
   });
 
   ipcMain.handle("storage:save-settings", (event, settings) => {
-    return storageService.saveSettings(settings);
+    return storageService.savePreferences(settings);
   });
 
   ipcMain.handle("storage:add-emulator", (event, emulator) => {
@@ -252,7 +253,16 @@ function setupIpcHandlers(): void {
   });
 
   ipcMain.handle("storage:update-emulator", (event, id, updates) => {
-    return storageService.updateEmulator(id, updates);
+    const previous = storageService.loadSettings().emulators.find((e) => e.id === id);
+    const updated = storageService.updateEmulator(id, updates);
+    if (
+      updated &&
+      updates.executablePath !== undefined &&
+      updates.executablePath !== previous?.executablePath
+    ) {
+      iconService.removeIcon(id);
+    }
+    return updated;
   });
 
   ipcMain.handle("storage:remove-emulator", (event, id) => {
@@ -446,22 +456,26 @@ function setupIpcHandlers(): void {
           );
         }
 
+        const blocked = findBlockedArgument(args);
+        if (blocked !== undefined) {
+          throw new Error(
+            `The launch argument "${blocked}" is not allowed. Edit the emulator to change it.`
+          );
+        }
+
         // Sanitize arguments
         const processArgs = sanitizeArguments(args);
 
         const options: any = {
           detached: true, // Allow process to outlive parent
           stdio: ["ignore", "ignore", "ignore"], // Don't inherit stdio
+          cwd: workingDirectory || path.dirname(executablePath),
         };
-
-        if (workingDirectory) {
-          options.cwd = workingDirectory;
-        }
 
         console.log("Launching emulator:", {
           executable: executablePath,
           args: processArgs,
-          workingDir: workingDirectory,
+          workingDir: options.cwd,
         });
 
         const child = spawn(executablePath, processArgs, options);
@@ -607,7 +621,25 @@ function setupIpcHandlers(): void {
   });
 }
 
+// Two instances would overwrite each other's settings
+const isFirstInstance = app.requestSingleInstanceLock();
+if (!isFirstInstance) {
+  console.log("Velocity Launcher is already running.");
+  app.quit();
+}
+
+app.on("second-instance", () => {
+  if (mainWindow?.isMinimized()) {
+    mainWindow.restore();
+  }
+  mainWindow?.focus();
+});
+
 app.whenReady().then(() => {
+  if (!isFirstInstance) {
+    return;
+  }
+
   // Match the installed app's identity so Windows merges the running window with
   // the pinned/Start-Menu shortcut (shared taskbar button, correct icon,
   // working notifications). Must match the NSIS shortcut's AppUserModelID.

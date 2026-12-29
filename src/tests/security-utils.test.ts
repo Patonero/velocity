@@ -4,6 +4,7 @@ import * as path from "path";
 import {
   isValidExecutablePath,
   sanitizeArguments,
+  findBlockedArgument,
   isValidWorkingDirectory,
   escapeHtmlForDisplay,
   isValidDisplayPath,
@@ -115,6 +116,26 @@ describe("sanitizeArguments", () => {
       "--fullscreen",
       "--config-path",
     ]);
+  });
+
+  it("keeps a quoted path with spaces together", () => {
+    expect(sanitizeArguments('--rom "C:\\My Games\\Mario.iso" --dir="C:\\a b" --full')).toEqual([
+      "--rom",
+      "C:\\My Games\\Mario.iso",
+      "--dir=C:\\a b",
+      "--full",
+    ]);
+  });
+
+  it("runs an unclosed quote to the end", () => {
+    expect(sanitizeArguments('--rom "C:\\My Games')).toEqual(["--rom", "C:\\My Games"]);
+  });
+
+  it("reports the argument it would drop", () => {
+    expect(findBlockedArgument('--full "C:\\Mario (USA).iso"')).toBe("C:\\Mario (USA).iso");
+    expect(findBlockedArgument("a ".repeat(51))).toBe("a");
+    expect(findBlockedArgument("--full")).toBeUndefined();
+    expect(findBlockedArgument(undefined)).toBeUndefined();
   });
 
   it("collapses stray whitespace between arguments", () => {

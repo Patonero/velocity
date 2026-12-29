@@ -116,7 +116,7 @@
 
                     <div class="form-group">
                         <label for="emulator-name">Emulator Name *</label>
-                        <input type="text" id="emulator-name" name="name" required
+                        <input type="text" id="emulator-name" name="name" required maxlength="100"
                             placeholder="e.g., Dolphin, PCSX2, RetroArch" class="form-input-primary">
                     </div>
 
@@ -214,7 +214,7 @@
 
                     <div class="form-group">
                         <label for="emulator-description">Description (Optional)</label>
-                        <input type="text" id="emulator-description" name="description"
+                        <input type="text" id="emulator-description" name="description" maxlength="500"
                             placeholder="Brief description or notes">
                     </div>
                 </div>
@@ -248,7 +248,7 @@
 
                         <div class="form-group">
                             <label for="emulator-arguments">Launch Arguments</label>
-                            <input type="text" id="emulator-arguments" name="arguments"
+                            <input type="text" id="emulator-arguments" name="arguments" maxlength="1000"
                                 placeholder="--fullscreen --config-path">
                         </div>
                     </div>
@@ -364,7 +364,7 @@
                             <h4>Updates</h4>
                             <div class="setting-item">
                                 <div class="setting-info">
-                                    <label>Automatic Updates</label>
+                                    <label for="auto-update-check">Automatic Updates</label>
                                     <p class="setting-description">Check for updates in the background and download them automatically</p>
                                 </div>
                                 <div class="setting-control">
@@ -389,7 +389,7 @@
                             <h4>Performance</h4>
                             <div class="setting-item">
                                 <div class="setting-info">
-                                    <label>Launch Tracking</label>
+                                    <label for="launch-tracking">Launch Tracking</label>
                                     <p class="setting-description">Record launch count and last-launched time. The Last Used and Launch Count sorts use this.</p>
                                 </div>
                                 <div class="setting-control">
@@ -432,7 +432,7 @@
                             <h4>Theme</h4>
                             <div class="setting-item">
                                 <div class="setting-info">
-                                    <label>Color Theme</label>
+                                    <label for="theme-select">Color Theme</label>
                                     <p class="setting-description">Choose your preferred appearance</p>
                                 </div>
                                 <div class="setting-control">
@@ -449,7 +449,7 @@
                             <h4>Layout</h4>
                             <div class="setting-item">
                                 <div class="setting-info">
-                                    <label>Default View</label>
+                                    <label for="default-view">Default View</label>
                                     <p class="setting-description">Choose how emulators are displayed by default</p>
                                 </div>
                                 <div class="setting-control">
@@ -461,7 +461,7 @@
                             </div>
                             <div class="setting-item">
                                 <div class="setting-info">
-                                    <label>Card Size</label>
+                                    <label for="grid-size-select">Card Size</label>
                                     <p class="setting-description">Adjust how much space each card takes up in grid view</p>
                                 </div>
                                 <div class="setting-control">
@@ -474,7 +474,7 @@
                             </div>
                             <div class="setting-item">
                                 <div class="setting-info">
-                                    <label>Show Descriptions</label>
+                                    <label for="show-descriptions-toggle">Show Descriptions</label>
                                     <p class="setting-description">Display the optional description text on emulator cards</p>
                                 </div>
                                 <div class="setting-control">

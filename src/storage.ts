@@ -141,6 +141,15 @@ export class StorageService {
     }
   }
 
+  // For settings sent by the renderer. Its emulator list can be out of date, so the
+  // stored list is kept. Emulators change only through the methods below.
+  public savePreferences(input: unknown): void {
+    this.saveSettings({
+      emulators: this.loadSettings().emulators,
+      ...this.parsePreferences(input)
+    });
+  }
+
   public addEmulator(emulator: Omit<EmulatorConfig, 'id' | 'dateAdded' | 'launchCount'>): string {
     const newEmulator = this.createEmulator(emulator);
     const settings = this.loadSettings();
@@ -163,7 +172,8 @@ export class StorageService {
       description: emulator.description ? sanitizeString(emulator.description) : undefined,
       executablePath: emulator.executablePath,
       iconPath: emulator.iconPath,
-      arguments: emulator.arguments ? sanitizeString(emulator.arguments) : undefined,
+      // Not sanitizeString: it removes characters that paths need. Checked at launch.
+      arguments: emulator.arguments?.trim() || undefined,
       workingDirectory: emulator.workingDirectory,
       platform: sanitizeString(emulator.platform),
       emulatorType: sanitizeString(emulator.emulatorType),
@@ -206,12 +216,16 @@ export class StorageService {
       };
     });
 
+    return { emulators, ...this.parsePreferences(input) };
+  }
+
+  private parsePreferences(data: unknown): Omit<LauncherSettings, 'emulators'> {
+    const input = (data ?? {}) as Record<string, unknown>;
     const defaults = this.defaultSettings;
     const oneOf = <T>(value: unknown, allowed: readonly T[], fallback: T): T =>
       allowed.includes(value as T) ? (value as T) : fallback;
     const bools = [true, false];
     return {
-      emulators,
       theme: oneOf(input.theme, ['light', 'dark', 'auto'], defaults.theme),
       viewMode: oneOf(input.viewMode, ['grid', 'list'], defaults.viewMode),
       gridSize: oneOf(input.gridSize, ['small', 'medium', 'large'], defaults.gridSize),
@@ -254,7 +268,7 @@ export class StorageService {
       if (updates.arguments && (typeof updates.arguments !== 'string' || updates.arguments.length > 1000)) {
         return false;
       }
-      sanitizedUpdates.arguments = updates.arguments ? sanitizeString(updates.arguments) : undefined;
+      sanitizedUpdates.arguments = updates.arguments?.trim() || undefined;
     }
 
     // Allow path and type updates but don't sanitize them (they're validated elsewhere)
