@@ -26,6 +26,3 @@ Rough, unpromised, and subject to change. Suggestions welcome via a
 - **Theme editor / custom CSS** - it conflicts with the minimal design, and
   imported CSS adds a security risk.
 - **Nightly or pre-release channel** - there are not enough testers to justify it.
-
-The reasons behind these choices are in
-[docs/competitor-research.md](docs/competitor-research.md).
