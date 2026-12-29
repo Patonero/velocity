@@ -7,9 +7,7 @@ Rough, unpromised, and subject to change. Suggestions welcome via a
 
 1. **winget / Scoop packages** - install and update from the command line
    ([#5](https://github.com/Patonero/velocity/issues/5))
-2. **Easier to trust** - build attestations and fewer, larger releases
-   ([#15](https://github.com/Patonero/velocity/issues/15))
-3. **Promotion** - listings and community posts, after the items above
+2. **Promotion** - listings and community posts, after the item above
    ([#16](https://github.com/Patonero/velocity/issues/16))
 
 ## Later
