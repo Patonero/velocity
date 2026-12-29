@@ -40,7 +40,8 @@ const splitArguments = (args: unknown): string[] =>
 
 const isDangerousArgument = (arg: string): boolean =>
   [
-    /[;&|`$(){}[\]<>]/, // Shell metacharacters
+    // Shell metacharacters. ( ) [ ] & are allowed: ROM names use them, and spawn() uses no shell
+    /[;|`${}<>]/,
     /^-{1,2}exec/i, // Execution flags
     /\.\.\//,
     /\.\.\\/, // Path traversal

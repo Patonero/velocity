@@ -127,12 +127,18 @@ describe("sanitizeArguments", () => {
     ]);
   });
 
+  it("allows the characters that ROM names use", () => {
+    const rom = "C:\\Rock & Roll\\Mario (USA) [!].iso";
+    expect(sanitizeArguments(`"${rom}"`)).toEqual([rom]);
+    expect(findBlockedArgument(`"${rom}"`)).toBeUndefined();
+  });
+
   it("runs an unclosed quote to the end", () => {
     expect(sanitizeArguments('--rom "C:\\My Games')).toEqual(["--rom", "C:\\My Games"]);
   });
 
   it("reports the argument it would drop", () => {
-    expect(findBlockedArgument('--full "C:\\Mario (USA).iso"')).toBe("C:\\Mario (USA).iso");
+    expect(findBlockedArgument('--full "C:\\a;b.iso"')).toBe("C:\\a;b.iso");
     expect(findBlockedArgument("a ".repeat(51))).toBe("a");
     expect(findBlockedArgument("--full")).toBeUndefined();
     expect(findBlockedArgument(undefined)).toBeUndefined();
@@ -147,10 +153,10 @@ describe("sanitizeArguments", () => {
 
   it.each([
     ["semicolon", "--flag;whoami"],
-    ["ampersand", "--flag&calc"],
     ["pipe", "--flag|dir"],
     ["backtick", "--flag`whoami`"],
     ["dollar-paren", "--flag$(whoami)"],
+    ["braces", "--flag{a}"],
     ["angle-brackets", "--flag>out.txt"],
     ["exec-flag", "--exec=calc"],
     ["unix-traversal", "../secrets"],
