@@ -7,9 +7,16 @@ Rough, unpromised, and subject to change. Suggestions welcome via a
 
 1. **winget / Scoop packages** - install and update from the command line
    ([#5](https://github.com/Patonero/velocity/issues/5))
+2. **Easier to find** - clear search wording and an accurate comparison
+   ([#14](https://github.com/Patonero/velocity/issues/14))
+3. **Easier to trust** - build attestations and fewer, larger releases
+   ([#15](https://github.com/Patonero/velocity/issues/15))
+4. **Promotion** - listings and community posts, after the items above
+   ([#16](https://github.com/Patonero/velocity/issues/16))
 
 ## Later
 
+- **Emulator update checks** - only if users ask for it ([#17](https://github.com/Patonero/velocity/issues/17))
 - **Code signing** - a signed app and installer ([#4](https://github.com/Patonero/velocity/issues/4))
 - **macOS / Linux builds** - only if there is demand. The blockers are
   platform-specific icon extraction, path validation, and process launching
@@ -23,3 +30,6 @@ Rough, unpromised, and subject to change. Suggestions welcome via a
 - **Theme editor / custom CSS** - it conflicts with the minimal design, and
   imported CSS adds a security risk.
 - **Nightly or pre-release channel** - there are not enough testers to justify it.
+
+The reasons behind these choices are in
+[docs/competitor-research.md](docs/competitor-research.md).
