@@ -142,17 +142,23 @@ export class StorageService {
   }
 
   public addEmulator(emulator: Omit<EmulatorConfig, 'id' | 'dateAdded' | 'launchCount'>): string {
+    const newEmulator = this.createEmulator(emulator);
+    const settings = this.loadSettings();
+    settings.emulators.push(newEmulator);
+    this.saveSettings(settings);
+    
+    return newEmulator.id;
+  }
+
+  private createEmulator(emulator: Omit<EmulatorConfig, 'id' | 'dateAdded' | 'launchCount'>): EmulatorConfig {
     // Validate input data
     if (!isValidEmulatorData(emulator)) {
       throw new Error('Invalid emulator data: validation failed');
     }
 
-    const settings = this.loadSettings();
-    const id = this.generateId();
-    
     // Sanitize string inputs
-    const newEmulator: EmulatorConfig = {
-      id,
+    return {
+      id: this.generateId(),
       name: sanitizeString(emulator.name),
       description: emulator.description ? sanitizeString(emulator.description) : undefined,
       executablePath: emulator.executablePath,
@@ -164,11 +170,56 @@ export class StorageService {
       dateAdded: new Date(),
       launchCount: 0
     };
-    
-    settings.emulators.push(newEmulator);
-    this.saveSettings(settings);
-    
-    return id;
+  }
+
+  // Icons are machine-specific, so they are left out and extracted again on import
+  public exportSettings(): string {
+    const settings = this.loadSettings();
+    return JSON.stringify(
+      { ...settings, emulators: settings.emulators.map(e => ({ ...e, iconPath: undefined })) },
+      null,
+      2
+    );
+  }
+
+  // Validates an exported file without saving it. Throws if any entry is invalid.
+  public parseImport(data: string): LauncherSettings {
+    const input = JSON.parse(data);
+    if (!input || !Array.isArray(input.emulators)) {
+      throw new Error('This is not a Velocity Launcher export file.');
+    }
+
+    const emulators = input.emulators.map((entry: any, index: number): EmulatorConfig => {
+      let emulator: EmulatorConfig;
+      try {
+        emulator = this.createEmulator({ ...entry, iconPath: undefined });
+      } catch {
+        throw new Error(`Emulator ${index + 1} in the file is not valid.`);
+      }
+      const dateAdded = new Date(entry.dateAdded);
+      const lastLaunched = new Date(entry.lastLaunched ?? NaN);
+      return {
+        ...emulator,
+        dateAdded: isNaN(dateAdded.getTime()) ? emulator.dateAdded : dateAdded,
+        lastLaunched: isNaN(lastLaunched.getTime()) ? undefined : lastLaunched,
+        launchCount: Number.isSafeInteger(entry.launchCount) && entry.launchCount > 0 ? entry.launchCount : 0
+      };
+    });
+
+    const defaults = this.defaultSettings;
+    const oneOf = <T>(value: unknown, allowed: readonly T[], fallback: T): T =>
+      allowed.includes(value as T) ? (value as T) : fallback;
+    const bools = [true, false];
+    return {
+      emulators,
+      theme: oneOf(input.theme, ['light', 'dark', 'auto'], defaults.theme),
+      viewMode: oneOf(input.viewMode, ['grid', 'list'], defaults.viewMode),
+      gridSize: oneOf(input.gridSize, ['small', 'medium', 'large'], defaults.gridSize),
+      sortBy: oneOf(input.sortBy, ['name', 'dateAdded', 'lastLaunched', 'launchCount', 'emulatorType'], defaults.sortBy),
+      showDescriptions: oneOf(input.showDescriptions, bools, defaults.showDescriptions),
+      autoUpdateCheck: oneOf(input.autoUpdateCheck, bools, defaults.autoUpdateCheck),
+      launchTracking: oneOf(input.launchTracking, bools, defaults.launchTracking)
+    };
   }
 
   public updateEmulator(id: string, updates: Partial<EmulatorConfig>): boolean {

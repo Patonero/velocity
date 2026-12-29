@@ -6,6 +6,7 @@ import { once } from "events";
 import * as path from "path";
 import * as fs from "fs";
 import { StorageService } from "./storage";
+import { LauncherSettings } from "./types";
 import { IconService } from "./icon-service";
 import { UpdateService } from "./update-service";
 import { AppState, classifyLaunch, LaunchKind } from "./app-state";
@@ -258,6 +259,86 @@ function setupIpcHandlers(): void {
 
   ipcMain.handle("storage:increment-launch-count", (event, id) => {
     return storageService.incrementLaunchCount(id);
+  });
+
+  ipcMain.handle("storage:export", async () => {
+    if (!mainWindow) {
+      return { success: false, error: "Main window not available" };
+    }
+    try {
+      const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+        title: "Export Emulators and Settings",
+        defaultPath: path.join(app.getPath("documents"), "velocity-export.json"),
+        filters: [{ name: "JSON", extensions: ["json"] }],
+      });
+      if (canceled || !filePath) {
+        return { success: false, canceled: true };
+      }
+      fs.writeFileSync(filePath, storageService.exportSettings(), "utf-8");
+      return { success: true };
+    } catch (error) {
+      console.error("Error exporting settings:", error);
+      return { success: false, error: (error as Error).message };
+    }
+  });
+
+  ipcMain.handle("storage:import", async () => {
+    if (!mainWindow) {
+      return { success: false, error: "Main window not available" };
+    }
+    try {
+      const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
+        title: "Import Emulators and Settings",
+        defaultPath: app.getPath("documents"),
+        filters: [{ name: "JSON", extensions: ["json", "bak"] }],
+        properties: ["openFile"],
+      });
+      if (canceled || filePaths.length === 0) {
+        return { success: false, canceled: true };
+      }
+      if (fs.statSync(filePaths[0]).size > 5 * 1024 * 1024) {
+        throw new Error("The file is too large.");
+      }
+      let imported: LauncherSettings;
+      try {
+        imported = storageService.parseImport(fs.readFileSync(filePaths[0], "utf-8"));
+      } catch (error) {
+        throw error instanceof SyntaxError
+          ? new Error("The file is not valid JSON.")
+          : error;
+      }
+
+      const current = storageService.loadSettings().emulators.length;
+      const { response } = await dialog.showMessageBox(mainWindow, {
+        type: "warning",
+        title: "Import",
+        message: `Replace your ${current} emulator(s) and all settings?`,
+        detail: `The file contains ${imported.emulators.length} emulator(s). Only import files that you trust: each entry can start a program on this PC.`,
+        buttons: ["Replace", "Cancel"],
+        defaultId: 1,
+        cancelId: 1,
+        noLink: true,
+      });
+      if (response !== 0) {
+        return { success: false, canceled: true };
+      }
+
+      for (const emulator of imported.emulators) {
+        // Skip network paths: opening one from a shared file can send the
+        // user's Windows credentials to an unknown server.
+        if (!/^[\\/]{2}/.test(emulator.executablePath)) {
+          emulator.iconPath =
+            (await iconService.extractIcon(emulator.executablePath, emulator.id)) ??
+            undefined;
+        }
+      }
+      storageService.saveSettings(imported);
+      await iconService.cleanupUnusedIcons(imported.emulators.map((e) => e.id));
+      return { success: true, count: imported.emulators.length };
+    } catch (error) {
+      console.error("Error importing settings:", error);
+      return { success: false, error: (error as Error).message };
+    }
   });
 
   ipcMain.handle("shell:show-in-folder", (event, emulatorId) => {

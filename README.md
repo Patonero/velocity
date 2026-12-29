@@ -82,7 +82,9 @@ keyboard) to show its `⋯` menu with **Edit**, **Open Folder**, and **Delete**
 | Config backup | `%APPDATA%\velocity\velocity-launcher-config.json.bak` (used if the config is damaged) |
 | Icon cache | `%APPDATA%\velocity\icons\` |
 
-To back up, copy the whole `%APPDATA%\velocity\` folder. Advanced users can edit
+To back up or move to another PC, use **Settings → General → Export** and
+**Import**. Import replaces your current emulators and settings, and extracts the
+icons again. Only import files that you trust. Advanced users can edit
 the JSON directly - each emulator entry looks like:
 
 ```json

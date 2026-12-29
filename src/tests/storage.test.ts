@@ -220,6 +220,73 @@ describe("StorageService", () => {
     expect(settings.theme).toBe("auto");
   });
 
+  it("round-trips an export, without icon paths and with new ids", () => {
+    const service = new StorageService();
+    const id = service.addEmulator(
+      validEmulatorInput({ iconPath: "C:\\icons\\a.png", arguments: "--fullscreen" })
+    );
+    service.incrementLaunchCount(id);
+    service.saveSettings({ ...service.loadSettings(), theme: "dark", viewMode: "list" });
+    const original = service.loadSettings();
+
+    const imported = service.parseImport(service.exportSettings());
+
+    expect(imported).toEqual({
+      ...original,
+      emulators: [
+        { ...original.emulators[0], id: imported.emulators[0].id, iconPath: undefined },
+      ],
+    });
+    expect(imported.emulators[0].id).not.toBe(id);
+  });
+
+  it.each([
+    ["not JSON", "{ nope"],
+    ["null", "null"],
+    ["no emulator list", "{}"],
+    ["a null entry", JSON.stringify({ emulators: [null] })],
+    [
+      "one invalid entry among valid ones",
+      JSON.stringify({
+        emulators: [validEmulatorInput(), validEmulatorInput({ executablePath: "..\\..\\evil.exe" })],
+      }),
+    ],
+  ])("rejects an import with %s and leaves the config unchanged", (_name, data) => {
+    const service = new StorageService();
+    service.addEmulator(validEmulatorInput());
+    const before = service.loadSettings();
+    expect(() => service.parseImport(data)).toThrow();
+    expect(service.loadSettings()).toEqual(before);
+  });
+
+  it("sanitizes imported entries and replaces unknown setting values", () => {
+    const imported = new StorageService().parseImport(
+      JSON.stringify({
+        emulators: [
+          {
+            ...validEmulatorInput({ name: "<b>Dolphin</b>" }),
+            id: "../../evil",
+            iconPath: "\\\\server\\share\\a.png",
+            launchCount: "9",
+            dateAdded: "never",
+          },
+        ],
+        theme: "<script>",
+        showDescriptions: "yes",
+        extra: true,
+      })
+    );
+    const [emulator] = imported.emulators;
+    expect(emulator.name).toBe("bDolphin/b");
+    expect(emulator.id).toMatch(/^emulator-\d+-\d+$/);
+    expect(emulator.iconPath).toBeUndefined();
+    expect(emulator.launchCount).toBe(0);
+    expect(emulator.dateAdded.getTime()).not.toBeNaN();
+    expect(imported.theme).toBe("auto");
+    expect(imported.showDescriptions).toBe(true);
+    expect(imported).not.toHaveProperty("extra");
+  });
+
   it("restores from the backup and keeps the damaged file", () => {
     const service = new StorageService();
     service.addEmulator(validEmulatorInput());

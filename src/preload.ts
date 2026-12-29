@@ -15,6 +15,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   removeEmulator: (id: string) => ipcRenderer.invoke('storage:remove-emulator', id),
   incrementLaunchCount: (id: string) => ipcRenderer.invoke('storage:increment-launch-count', id),
   
+  exportSettings: () => ipcRenderer.invoke('storage:export'),
+  importSettings: () => ipcRenderer.invoke('storage:import'),
+  
   // File operations
   // Absolute path of a file dropped onto the window (File.path was removed in Electron 32)
   getPathForFile: (file: File) => webUtils.getPathForFile(file),

@@ -103,6 +103,13 @@ interface LauncherSettings {
   launchTracking: boolean;
 }
 
+interface TransferResult {
+  success: boolean;
+  canceled?: boolean;
+  count?: number;
+  error?: string;
+}
+
 interface ElectronAPI {
   openExternal: (url: string) => Promise<void>;
   loadSettings: () => Promise<LauncherSettings>;
@@ -116,6 +123,8 @@ interface ElectronAPI {
   ) => Promise<boolean>;
   removeEmulator: (id: string) => Promise<boolean>;
   incrementLaunchCount: (id: string) => Promise<void>;
+  exportSettings: () => Promise<TransferResult>;
+  importSettings: () => Promise<TransferResult>;
   showOpenDialog: (options: any) => Promise<any>;
   launchEmulator: (
     emulatorId: string,
@@ -370,6 +379,13 @@ class VelocityLauncher {
     settingsSaveBtn?.addEventListener("click", () =>
       this.saveSettingsChanges()
     );
+
+    document
+      .getElementById("export-btn")
+      ?.addEventListener("click", () => this.exportSettings());
+    document
+      .getElementById("import-btn")
+      ?.addEventListener("click", () => this.importSettings());
 
     // Settings tabs
     const settingsNavBtns = document.querySelectorAll(".settings-nav-btn");
@@ -2069,6 +2085,37 @@ class VelocityLauncher {
     } catch (error) {
       console.error("Error resetting settings:", error);
       this.showNotification("Failed to reset settings. Please try again.", "error");
+    }
+  }
+
+  private async exportSettings(): Promise<void> {
+    const result = await window.electronAPI.exportSettings();
+    if (result.success) {
+      this.showNotification("Export saved.", "success");
+    } else if (!result.canceled) {
+      this.showNotification(`Export failed: ${result.error}`, "error");
+    }
+  }
+
+  private async importSettings(): Promise<void> {
+    const button = document.getElementById("import-btn") as HTMLButtonElement;
+    button.disabled = true;
+    button.textContent = "Importing...";
+    try {
+      const result = await window.electronAPI.importSettings();
+      if (result.success) {
+        await this.loadSettings();
+        this.initializeTheme();
+        this.initializeSortSelect();
+        this.initializeViewMode();
+        this.initializeSettingsContent();
+        this.showNotification(`Imported ${result.count} emulator(s).`, "success");
+      } else if (!result.canceled) {
+        this.showNotification(`Import failed: ${result.error}`, "error");
+      }
+    } finally {
+      button.disabled = false;
+      button.textContent = "Import";
     }
   }
 
