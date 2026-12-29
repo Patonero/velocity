@@ -3,6 +3,16 @@
 All notable changes to Velocity Launcher are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.8.0] - 2026-12-29
+
+### Added
+- Find in a Folder. Pick a folder, tick the emulators you want, and add them
+  all at once. It is in the Add Emulator dialog and on the empty screen. It
+  recognizes common emulators by file name and fills in the name, system type
+  and icon.
+- Release installers now have a GitHub build attestation, so you can check
+  that a download was built from this repository.
+
 ## [1.7.0] - 2026-12-29
 
 ### Added
