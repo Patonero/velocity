@@ -149,5 +149,8 @@
   "dependencies": {
     "electron-log": "^5.4.2",
     "electron-updater": "^6.8.11"
+  },
+  "overrides": {
+    "tar": "^8.0.2"
   }
 }
