@@ -10,8 +10,6 @@ Rough, unpromised, and subject to change. Suggestions welcome via a
 
 ## Later
 
-- **Import / export** - move emulators and settings between PCs
-  ([#6](https://github.com/Patonero/velocity/issues/6))
 - **Code signing** - a signed app and installer ([#4](https://github.com/Patonero/velocity/issues/4))
 - **macOS / Linux builds** - only if there is demand. The blockers are
   platform-specific icon extraction, path validation, and process launching

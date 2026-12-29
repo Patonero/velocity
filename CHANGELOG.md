@@ -3,6 +3,15 @@
 All notable changes to Velocity Launcher are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.7.0] - 2026-12-29
+
+### Added
+- Export and Import in Settings > General. Export saves your emulators and
+  settings to one file. Import replaces the current emulators and settings
+  after a confirmation, and extracts the icons again.
+- Import checks every entry. If one is invalid, the file is rejected and
+  nothing changes.
+
 ## [1.6.2] - 2026-12-28
 
 ### Fixed
