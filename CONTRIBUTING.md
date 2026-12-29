@@ -16,7 +16,8 @@ npm run dev:watch    # same, plus rebuild + relaunch on file changes
 ```
 
 Development runs use the same data folder as the installed app
-(`%APPDATA%\velocity`). Export your emulators first in **Settings → General**.
+(`%APPDATA%\velocity`). Export your emulators first in **Settings → General**, and
+close the installed app, because only one instance can run.
 
 Other useful commands:
 

@@ -69,6 +69,12 @@ export class IconService {
     }
   }
 
+  // extractIcon returns an existing icon, so remove it when the executable changes
+  public removeIcon(emulatorId: string): void {
+    const sanitizedId = emulatorId.replace(/[^a-zA-Z0-9\-_]/g, '');
+    fs.rmSync(path.join(this.iconsDir, `${sanitizedId}.png`), { force: true });
+  }
+
   public async extractIcon(executablePath: string, emulatorId: string): Promise<string | null> {
     // Security validation
     if (!isValidIconPath(executablePath)) {
@@ -126,7 +132,7 @@ try {
     Add-Type -AssemblyName System.Drawing
     
     # Validate input file exists
-    if (-not (Test-Path $InputPath)) {
+    if (-not (Test-Path -LiteralPath $InputPath)) {
         throw "Input file does not exist: $InputPath"
     }
     

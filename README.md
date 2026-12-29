@@ -84,8 +84,8 @@ emulators by file name, and searches four folder levels down.
    - **Name** - e.g. "PlayStation 2"
    - **System Type** - type to filter the list
    - **Executable Path** - browse to the emulator's `.exe`
-   - **Working Directory** *(optional)* - usually the emulator's own folder
-   - **Launch Arguments** *(optional)* - e.g. `--fullscreen`
+   - **Working Directory** *(optional)* - the emulator's own folder if you leave it blank
+   - **Launch Arguments** *(optional)* - e.g. `--fullscreen`. Put double quotes around a path with spaces
 3. Click **Add Emulator** to save.
 
 ![Searching for a system type](docs/images/add-emulator-dialog.png)

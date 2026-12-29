@@ -192,6 +192,7 @@ class VelocityLauncher {
   private emulatorList: HTMLElement | null = null;
   private emptyState: HTMLElement | null = null;
   private addingFound = false;
+  private savingEmulator = false;
   private addEmulatorModal: HTMLElement | null = null;
   private emulatorForm: HTMLFormElement | null = null;
   private confirmationModal: HTMLElement | null = null;
@@ -241,6 +242,7 @@ class VelocityLauncher {
   private async loadSettings(): Promise<void> {
     try {
       this.settings = await window.electronAPI.loadSettings();
+      this.applySort();
     } catch (error) {
       console.error("Error loading settings:", error);
     }
@@ -411,7 +413,7 @@ class VelocityLauncher {
     const settingsNavBtns = document.querySelectorAll(".settings-nav-btn");
     settingsNavBtns.forEach((btn) => {
       btn.addEventListener("click", (e) => {
-        const target = e.target as HTMLButtonElement;
+        const target = e.currentTarget as HTMLButtonElement; // not the icon inside it
         const tabId = target.getAttribute("data-tab");
         if (tabId) {
           this.switchSettingsTab(tabId);
@@ -573,6 +575,7 @@ class VelocityLauncher {
       this.addEmulatorModal,
       this.settingsModal,
       this.updateModal,
+      document.getElementById("find-modal"),
     ].some((modal) => modal !== null && !modal.classList.contains("hidden"));
   }
 
@@ -780,7 +783,12 @@ class VelocityLauncher {
 
   // Drops go to the Add/Edit dialog or the main window, never under other dialogs
   private canAcceptDrop(): boolean {
-    return ![this.confirmationModal, this.settingsModal, this.updateModal].some(
+    return ![
+      this.confirmationModal,
+      this.settingsModal,
+      this.updateModal,
+      document.getElementById("find-modal"),
+    ].some(
       (modal) => modal !== null && !modal.classList.contains("hidden")
     );
   }
@@ -1202,6 +1210,7 @@ class VelocityLauncher {
   }
 
   private hideAddEmulatorModal(): void {
+    if (this.savingEmulator) return;
     this.addEmulatorModal?.classList.add("hidden");
     this.currentEditingId = null;
     document.body.style.overflow = "";
@@ -1275,7 +1284,8 @@ class VelocityLauncher {
           );
           this.closeTypeListbox();
         }
-      } else if (e.key === "Escape") {
+      } else if (e.key === "Escape" && !listbox.classList.contains("hidden")) {
+        e.stopPropagation(); // close only the list, not the dialog
         this.revertTypeInput();
         this.closeTypeListbox();
       }
@@ -1313,6 +1323,7 @@ class VelocityLauncher {
       : this.typeOptions;
 
     this.typeActiveIndex = -1;
+    document.getElementById("emulator-type-search")?.removeAttribute("aria-activedescendant");
 
     if (matches.length === 0) {
       listbox.innerHTML = `<li class="combobox-empty">No matching system type</li>`;
@@ -1322,13 +1333,13 @@ class VelocityLauncher {
     const selectedValue = hiddenInput?.value;
     let html = "";
     let currentGroup = "";
-    matches.forEach((opt) => {
+    matches.forEach((opt, index) => {
       if (opt.group !== currentGroup) {
         currentGroup = opt.group;
         html += `<li class="combobox-group-label">${escapeHtml(currentGroup)}</li>`;
       }
       const selectedClass = opt.value === selectedValue ? " selected" : "";
-      html += `<li class="combobox-option${selectedClass}" role="option" data-value="${escapeHtml(
+      html += `<li class="combobox-option${selectedClass}" role="option" id="emulator-type-option-${index}" data-value="${escapeHtml(
         opt.value
       )}" data-label="${escapeHtml(opt.label)}">${escapeHtml(opt.label)}</li>`;
     });
@@ -1354,7 +1365,11 @@ class VelocityLauncher {
     options.forEach((el, i) =>
       el.classList.toggle("active", i === this.typeActiveIndex)
     );
-    options[this.typeActiveIndex]?.scrollIntoView({ block: "nearest" });
+    const active = options[this.typeActiveIndex];
+    active?.scrollIntoView({ block: "nearest" });
+    document
+      .getElementById("emulator-type-search")
+      ?.setAttribute("aria-activedescendant", active?.id ?? "");
   }
 
   private selectTypeOption(value: string, label: string): void {
@@ -1446,7 +1461,7 @@ class VelocityLauncher {
   private async handleFormSubmit(e: Event): Promise<void> {
     e.preventDefault();
 
-    if (!this.emulatorForm) return;
+    if (!this.emulatorForm || this.savingEmulator) return;
 
     const formData = new FormData(this.emulatorForm);
     const emulatorData: Omit<
@@ -1462,6 +1477,9 @@ class VelocityLauncher {
       platform: "Windows",
     };
 
+    const submitBtn = this.emulatorForm.querySelector<HTMLButtonElement>(".btn-submit");
+    this.savingEmulator = true;
+    if (submitBtn) submitBtn.disabled = true;
     try {
       if (this.currentEditingId) {
         // Update existing emulator
@@ -1469,19 +1487,18 @@ class VelocityLauncher {
           this.currentEditingId,
           emulatorData
         );
-        if (success) {
-          // Extract icon if executable path changed
-          if (emulatorData.executablePath) {
-            const iconPath = await window.electronAPI.extractIcon(
-              emulatorData.executablePath,
-              this.currentEditingId
+        if (!success) throw new Error("The changes were rejected");
+        // Extract icon if executable path changed
+        if (emulatorData.executablePath) {
+          const iconPath = await window.electronAPI.extractIcon(
+            emulatorData.executablePath,
+            this.currentEditingId
+          );
+          if (iconPath) {
+            await window.electronAPI.updateEmulator(
+              this.currentEditingId,
+              { iconPath }
             );
-            if (iconPath) {
-              await window.electronAPI.updateEmulator(
-                this.currentEditingId,
-                { iconPath }
-              );
-            }
           }
         }
       } else {
@@ -1506,6 +1523,7 @@ class VelocityLauncher {
 
       await this.loadSettings();
       this.renderEmulators();
+      this.savingEmulator = false;
       this.hideAddEmulatorModal();
     } catch (error) {
       console.error(
@@ -1520,6 +1538,9 @@ class VelocityLauncher {
           : "Failed to add emulator. Please try again.",
         "error"
       );
+    } finally {
+      this.savingEmulator = false;
+      if (submitBtn) submitBtn.disabled = false;
     }
   }
 
@@ -1703,8 +1724,9 @@ class VelocityLauncher {
     }
   }
 
-  private sortEmulators(sortBy: LauncherSettings["sortBy"]): void {
+  private applySort(): void {
     if (!this.settings) return;
+    const sortBy = this.settings.sortBy || "name";
 
     this.settings.emulators.sort((a, b) => {
       switch (sortBy) {
@@ -1731,8 +1753,13 @@ class VelocityLauncher {
       }
     });
 
-    // Update settings with new sort order
+  }
+
+  private sortEmulators(sortBy: LauncherSettings["sortBy"]): void {
+    if (!this.settings) return;
+
     this.settings.sortBy = sortBy;
+    this.applySort();
     window.electronAPI.saveSettings(this.settings);
 
     this.renderEmulators();

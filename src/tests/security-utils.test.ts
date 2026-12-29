@@ -4,6 +4,7 @@ import * as path from "path";
 import {
   isValidExecutablePath,
   sanitizeArguments,
+  findBlockedArgument,
   isValidWorkingDirectory,
   escapeHtmlForDisplay,
   isValidDisplayPath,
@@ -117,6 +118,32 @@ describe("sanitizeArguments", () => {
     ]);
   });
 
+  it("keeps a quoted path with spaces together", () => {
+    expect(sanitizeArguments('--rom "C:\\My Games\\Mario.iso" --dir="C:\\a b" --full')).toEqual([
+      "--rom",
+      "C:\\My Games\\Mario.iso",
+      "--dir=C:\\a b",
+      "--full",
+    ]);
+  });
+
+  it("allows the characters that ROM names use", () => {
+    const rom = "C:\\Rock & Roll\\Mario (USA) [!].iso";
+    expect(sanitizeArguments(`"${rom}"`)).toEqual([rom]);
+    expect(findBlockedArgument(`"${rom}"`)).toBeUndefined();
+  });
+
+  it("runs an unclosed quote to the end", () => {
+    expect(sanitizeArguments('--rom "C:\\My Games')).toEqual(["--rom", "C:\\My Games"]);
+  });
+
+  it("reports the argument it would drop", () => {
+    expect(findBlockedArgument('--full "C:\\a;b.iso"')).toBe("C:\\a;b.iso");
+    expect(findBlockedArgument("a ".repeat(51))).toBe("a");
+    expect(findBlockedArgument("--full")).toBeUndefined();
+    expect(findBlockedArgument(undefined)).toBeUndefined();
+  });
+
   it("collapses stray whitespace between arguments", () => {
     expect(sanitizeArguments("  --fullscreen   --vsync  ")).toEqual([
       "--fullscreen",
@@ -126,10 +153,10 @@ describe("sanitizeArguments", () => {
 
   it.each([
     ["semicolon", "--flag;whoami"],
-    ["ampersand", "--flag&calc"],
     ["pipe", "--flag|dir"],
     ["backtick", "--flag`whoami`"],
     ["dollar-paren", "--flag$(whoami)"],
+    ["braces", "--flag{a}"],
     ["angle-brackets", "--flag>out.txt"],
     ["exec-flag", "--exec=calc"],
     ["unix-traversal", "../secrets"],
