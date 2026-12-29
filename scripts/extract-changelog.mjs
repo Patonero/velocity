@@ -33,5 +33,5 @@ for (let i = start + 1; i < lines.length; i++) {
 }
 
 const notes = body.join("\n").trim();
-const out = `${notes}\n\n---\n\n**Install:** download \`velocity-${version}-x64.exe\` below and run it. Existing installs update themselves silently.\n\nFull changelog: https://github.com/Patonero/velocity/blob/main/CHANGELOG.md\n`;
+const out = `${notes}\n\n---\n\n**Install:** download \`velocity-${version}-x64.exe\` below and run it. Existing installs update themselves silently.\n\n**SmartScreen warning:** the installer is not code-signed, so Windows may warn about an unknown publisher. Click **More info → Run anyway**.\n\n**Verify the download** (optional, needs the [GitHub CLI](https://cli.github.com/)): \`gh attestation verify velocity-${version}-x64.exe --repo Patonero/velocity\` confirms that this repository built the file.\n\nFull changelog: https://github.com/Patonero/velocity/blob/main/CHANGELOG.md\n`;
 process.stdout.write(out);

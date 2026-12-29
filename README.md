@@ -55,6 +55,13 @@ telemetry.
 > Code signing is on the [roadmap](ROADMAP.md). You can also
 > [build it from source](#building-from-source).
 
+To confirm that this repository built your download (releases after 1.7.0), use
+the [GitHub CLI](https://cli.github.com/):
+
+```bash
+gh attestation verify velocity-<version>-x64.exe --repo Patonero/velocity
+```
+
 Requires Windows 10 or later. Config lives in `%APPDATA%\velocity\` and is created
 on first launch.
 
