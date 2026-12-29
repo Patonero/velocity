@@ -3,6 +3,27 @@
 All notable changes to Velocity Launcher are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.8.1] - 2026-12-29
+
+### Fixed
+- A settings change can no longer remove an emulator that you just added. Only
+  one copy of the app runs at a time.
+- Launch arguments: double quotes keep a path with spaces together, and
+  `( ) [ ] &` are allowed. A blocked argument now shows a message. Before, it was
+  removed without one.
+- A double click on Add no longer adds an emulator twice.
+- A rejected edit shows an error and keeps the dialog open.
+- The icon updates when you change an emulator's executable. Icons also work for
+  folders with brackets in the name.
+- Escape in the System Type list closes only the list.
+- The sort order applies after you add or launch an emulator.
+- Settings controls have names for screen readers.
+
+### Changed
+- If the working directory is blank, the emulator starts in its own folder.
+  Before, it started in the folder of Velocity Launcher. If an emulator looks
+  reset, its data may be in the old folder.
+
 ## [1.8.0] - 2026-12-29
 
 ### Added
