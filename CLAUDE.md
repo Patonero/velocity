@@ -18,6 +18,7 @@ Velocity Launcher is a security-hardened Electron-based emulator management appl
 │   ├── preload.ts        # Secure API bridge for renderer
 │   ├── renderer.ts       # Renderer process with XSS protection
 │   ├── storage.ts        # Data persistence with input validation
+│   ├── emulator-finder.ts # Finds known emulators in a user-picked folder
 │   ├── icon-service.ts   # Secure icon extraction service
 │   ├── types.ts          # TypeScript interface definitions
 │   ├── security-utils.ts # Pure, unit-tested security validation (extracted from main.ts)
@@ -86,6 +87,12 @@ Velocity Launcher is a security-hardened Electron-based emulator management appl
 - Takes only an emulator **id** from the renderer; the path is looked up in main-side storage
 - Stored path is re-checked with `isValidExecutablePath` before `shell.showItemInFolder`
 - Do not add renderer-supplied paths to this or any other `shell.*` call
+
+### Find in a Folder
+**Location**: `src/emulator-finder.ts` (`findEmulators`, `KNOWN_EMULATORS`), `src/main.ts` (`emulators:find`, `emulators:add-found`)
+- Main opens the folder dialog; the renderer adds results by index into the last search, never by path
+- The search has depth and entry limits and skips links and junctions
+- Every system type in `KNOWN_EMULATORS` must exist in `#emulator-type-source` (tested)
 
 ### Import / Export
 **Location**: `src/main.ts` (`storage:export`, `storage:import`), `src/storage.ts` (`parseImport`)

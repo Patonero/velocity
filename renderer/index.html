@@ -78,6 +78,7 @@
                         <span class="btn-icon"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="10" y1="3.5" x2="10" y2="16.5"/><line x1="3.5" y1="10" x2="16.5" y2="10"/></svg></span>
                         Add Emulator
                     </button>
+                    <button type="button" class="btn btn-secondary find-emulators-btn">Find in a Folder</button>
                 </div>
             </div>
 
@@ -254,8 +255,27 @@
                 </div>
 
                 <div class="form-actions">
+                    <button type="button" class="btn btn-secondary find-emulators-btn">Find in a Folder</button>
                     <button type="button" id="cancel-btn" class="btn btn-secondary">Cancel</button>
                     <button type="submit" class="btn btn-primary btn-submit">Add Emulator</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Find Emulators Modal -->
+    <div id="find-modal" class="modal hidden">
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="find-title">
+            <div class="modal-header">
+                <h2 id="find-title">Emulators Found</h2>
+                <button id="find-close-btn" class="close-btn" aria-label="Close dialog">&times;</button>
+            </div>
+            <form id="find-form" class="emulator-form">
+                <div id="find-list" class="find-list"></div>
+                <p id="find-truncated" class="field-help find-note hidden">The folder is very large, so the search stopped early. Pick a smaller folder to find more.</p>
+                <div class="form-actions">
+                    <button type="button" id="find-cancel-btn" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" id="find-add-btn" class="btn btn-primary">Add</button>
                 </div>
             </form>
         </div>

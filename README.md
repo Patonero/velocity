@@ -65,7 +65,13 @@ gh attestation verify velocity-<version>-x64.exe --repo Patonero/velocity
 Requires Windows 10 or later. Config lives in `%APPDATA%\velocity\` and is created
 on first launch.
 
-## Adding an emulator
+## Adding emulators
+
+**Several at once:** click **Add Emulator**, then **Find in a Folder**, and pick the
+folder that holds your emulators. Tick the ones you want. It recognizes common
+emulators by file name, and searches four folder levels down.
+
+**One at a time:**
 
 1. Click **Add Emulator**, or drag the emulator's `.exe` onto the window.
 2. Fill in:

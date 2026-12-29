@@ -35,3 +35,9 @@ export interface EmulatorFormData {
   workingDirectory: string;
   emulatorType: string;
 }
+
+export interface FoundEmulator {
+  executablePath: string;
+  name: string;
+  emulatorType: string;
+}

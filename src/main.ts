@@ -6,7 +6,8 @@ import { once } from "events";
 import * as path from "path";
 import * as fs from "fs";
 import { StorageService } from "./storage";
-import { LauncherSettings } from "./types";
+import { FoundEmulator, LauncherSettings } from "./types";
+import { findEmulators } from "./emulator-finder";
 import { IconService } from "./icon-service";
 import { UpdateService } from "./update-service";
 import { AppState, classifyLaunch, LaunchKind } from "./app-state";
@@ -60,6 +61,7 @@ let iconService: IconService;
 let updateService: UpdateService;
 let appState: AppState;
 let launchKind: LaunchKind = "normal";
+let lastFound: FoundEmulator[] = []; // results the renderer may add by index
 const launchedProcesses = new Set<number>();
 const runningEmulators = new Map<string, number>(); // emulatorId -> PID
 
@@ -259,6 +261,56 @@ function setupIpcHandlers(): void {
 
   ipcMain.handle("storage:increment-launch-count", (event, id) => {
     return storageService.incrementLaunchCount(id);
+  });
+
+  ipcMain.handle("emulators:find", async () => {
+    if (!mainWindow) {
+      return { success: false, error: "Main window not available" };
+    }
+    try {
+      const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
+        title: "Find Emulators in a Folder",
+        properties: ["openDirectory"],
+      });
+      if (canceled || filePaths.length === 0) {
+        return { success: false, canceled: true };
+      }
+      const { found, truncated } = await findEmulators(
+        filePaths[0],
+        storageService.loadSettings().emulators.map((e) => e.executablePath)
+      );
+      lastFound = found;
+      return { success: true, found, truncated };
+    } catch (error) {
+      console.error("Error finding emulators:", error);
+      return { success: false, error: (error as Error).message };
+    }
+  });
+
+  // Takes indexes into the last search, so the renderer cannot supply a path
+  ipcMain.handle("emulators:add-found", async (event, indexes: unknown) => {
+    const selected = Array.isArray(indexes)
+      ? lastFound.filter((_, index) => indexes.includes(index))
+      : [];
+    lastFound = [];
+    let count = 0;
+    for (const emulator of selected) {
+      try {
+        const id = storageService.addEmulator({
+          ...emulator,
+          workingDirectory: path.dirname(emulator.executablePath),
+          platform: "Windows",
+        });
+        count++;
+        const iconPath = await iconService.extractIcon(emulator.executablePath, id);
+        if (iconPath) {
+          storageService.updateEmulator(id, { iconPath });
+        }
+      } catch (error) {
+        console.error("Error adding found emulator:", error);
+      }
+    }
+    return { count, failed: selected.length - count };
   });
 
   ipcMain.handle("storage:export", async () => {
