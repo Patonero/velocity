@@ -87,6 +87,12 @@ Velocity Launcher is a security-hardened Electron-based emulator management appl
 - Stored path is re-checked with `isValidExecutablePath` before `shell.showItemInFolder`
 - Do not add renderer-supplied paths to this or any other `shell.*` call
 
+### Import / Export
+**Location**: `src/main.ts` (`storage:export`, `storage:import`), `src/storage.ts` (`parseImport`)
+- Main opens the file dialogs and the confirmation; the renderer never supplies a path or data
+- `parseImport` runs every entry through the same validation as `addEmulator` and assigns new ids; one bad entry rejects the file
+- Icon extraction skips network paths, so an imported file cannot trigger an SMB connection by itself
+
 ### External Links
 **Location**: `src/preload.ts` (`openExternal`), `src/security-utils.ts` (`isSafeExternalUrl`)
 - Only `https:` URLs on `EXTERNAL_URL_HOSTS` (github.com, ko-fi.com) reach `shell.openExternal`
