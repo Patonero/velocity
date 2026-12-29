@@ -6,6 +6,12 @@ Velocity Launcher uses [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.
 - **MINOR** - new features, backwards compatible
 - **PATCH** - bug fixes and maintenance
 
+## When to release
+
+Group changes into fewer releases. The installer is unsigned, so each new
+version starts with no SmartScreen reputation. Ship security fixes and serious
+bugs at once.
+
 ## How a release happens
 
 Releases are **tag-triggered**. Pushing a `vX.Y.Z` tag to GitHub runs

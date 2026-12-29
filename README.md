@@ -49,6 +49,13 @@ grid or list to launch from. Free, open source, no account, no telemetry.
 > SmartScreen may warn about an unknown publisher. Click **More info → Run anyway**.
 > Code signing is on the [roadmap](ROADMAP.md).
 
+To confirm that this repository built your download (releases after 1.7.0), use
+the [GitHub CLI](https://cli.github.com/):
+
+```bash
+gh attestation verify velocity-<version>-x64.exe --repo Patonero/velocity
+```
+
 Requires Windows 10 or later. Config lives in `%APPDATA%\velocity\` and is created
 on first launch.
 
