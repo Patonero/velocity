@@ -36,8 +36,7 @@ auto-update). Plain pushes to `main` only run CI (`.github/workflows/ci.yml`)
 The release workflow fails fast if the tag doesn't match `package.json`,
 so an accidental tag won't publish a mismatched build.
 
-## Pre-release / nightly channel
+## Release channels
 
-Not wired up yet - planned as a follow-up (opt-in "pre-release builds"
-toggle in Settings, fed by a separate nightly workflow). Until then there
-is only the stable channel.
+There is only the stable channel. A pre-release channel is
+[not planned](ROADMAP.md#not-planned).

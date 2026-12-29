@@ -1,6 +1,6 @@
 # Contributing to Velocity Launcher
 
-Thanks for considering a contribution! This project is a small, security-conscious
+Thanks for considering a contribution. This project is a small, security-conscious
 Electron app, so a couple of things matter more here than in a typical project.
 
 ## Getting set up
@@ -55,6 +55,8 @@ separately from a `vX.Y.Z` tag - see [VERSIONING.md](VERSIONING.md).
 Use the issue templates:
 - [🐛 Bug report](https://github.com/Patonero/velocity/issues/new?template=bug_report.md)
 - [💡 Feature request](https://github.com/Patonero/velocity/issues/new?template=feature_request.md)
+
+Report security problems privately - see [SECURITY.md](SECURITY.md).
 
 ## Code style
 

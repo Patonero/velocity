@@ -2,8 +2,8 @@
 
 # Velocity Launcher
 
-**A dead-simple launcher for your emulators.** Add your emulator executables once,
-then launch them from one clean window - with icons, search, sort, and usage stats.
+**A simple emulator launcher for Windows.** Add the emulators you already have
+installed, then start any of them from one clean window.
 
 [![Latest release](https://img.shields.io/github/v/release/Patonero/velocity?sort=semver)](https://github.com/Patonero/velocity/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/Patonero/velocity/total)](https://github.com/Patonero/velocity/releases)
@@ -16,15 +16,20 @@ then launch them from one clean window - with icons, search, sort, and usage sta
 
 </div>
 
-## Why Velocity?
+## Is it for you?
 
-Playnite and LaunchBox are powerful, but they're whole game-library managers -
-box art, metadata scraping, ROM folders, plugins. If you just want a tidy way to
-**start the emulators you already have installed**, that's a lot of app to carry.
+Velocity Launcher starts **emulators**. It does not manage games or ROMs.
 
-Velocity does one thing: you point it at an emulator's `.exe` (with optional
-arguments and working directory), it pulls the icon, and it gives you a fast
-grid or list to launch from. Free, open source, no account, no telemetry.
+| You want | Use |
+| --- | --- |
+| One tidy window for the emulators you already have | **Velocity Launcher** |
+| A game library with box art and metadata | [Playnite](https://playnite.link/) or [LaunchBox](https://www.launchbox-app.com/) |
+| Emulators installed and set up for you | [EmuDeck](https://www.emudeck.com/) or [RetroBat](https://www.retrobat.org/) |
+| Two or three emulators, one click away | Taskbar or Start menu pins are enough |
+
+You point it at an emulator's `.exe`, with optional arguments and a working
+directory. It pulls the icon and adds a tile. Free, open source, no account, no
+telemetry.
 
 ## Features
 
@@ -33,10 +38,10 @@ grid or list to launch from. Free, open source, no account, no telemetry.
 - **Search & sort** - filter instantly; sort by name, date added, last launched, launch count, or system type
 - **Grid or list view** - with adjustable card density
 - **Auto, light & dark themes** - follows your system by default
-- **Usage-aware sorting** - sort by last launched or launch count (tracked in the background)
+- **Export & import** - back up your emulators and settings, or move them to another PC
 - **Silent auto-updates** - new versions install in the background, no wizard, no clicks
 - **Keyboard friendly** - `/` or `Ctrl+K` to search, arrow keys to move between emulators, `Enter` to launch, plus screen-reader labels
-- **Security-hardened** - input validation, path-traversal checks, and safe process spawning throughout, with automated tests on the security-critical logic
+- **Careful with input** - paths and arguments are validated, and launches never go through a shell
 
 ## Install
 
@@ -47,7 +52,8 @@ grid or list to launch from. Free, open source, no account, no telemetry.
 
 > **"Windows protected your PC"?** The installer isn't code-signed yet, so
 > SmartScreen may warn about an unknown publisher. Click **More info → Run anyway**.
-> Code signing is on the [roadmap](ROADMAP.md).
+> Code signing is on the [roadmap](ROADMAP.md). You can also
+> [build it from source](#building-from-source).
 
 Requires Windows 10 or later. Config lives in `%APPDATA%\velocity\` and is created
 on first launch.
@@ -57,10 +63,10 @@ on first launch.
 1. Click **Add Emulator**, or drag the emulator's `.exe` onto the window.
 2. Fill in:
    - **Name** - e.g. "PlayStation 2"
-   - **Type** - type to filter the system list instead of scrolling it
+   - **System Type** - type to filter the list
    - **Executable Path** - browse to the emulator's `.exe`
-   - **Arguments** *(optional)* - e.g. `--fullscreen`
    - **Working Directory** *(optional)* - usually the emulator's own folder
+   - **Launch Arguments** *(optional)* - e.g. `--fullscreen`
 3. Click **Add Emulator** to save.
 
 ![Searching for a system type](docs/images/add-emulator-dialog.png)
@@ -110,7 +116,7 @@ adjusted in **Settings → General**.
 
 ## Security
 
-Velocity treats every emulator path, launch argument, and piece of typed text as
+Velocity Launcher treats every emulator path, launch argument, and piece of typed text as
 untrusted input:
 
 - **Input & path validation** - traversal attempts, protocol injection, and
@@ -123,7 +129,8 @@ untrusted input:
 - **Tested** - the path/argument/storage validation logic has automated coverage,
   and CI runs the suite on every push
 
-See [`CLAUDE.md`](CLAUDE.md) for the full security architecture.
+See [`CLAUDE.md`](CLAUDE.md) for the full security architecture, and
+[SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ## Building from source
 
