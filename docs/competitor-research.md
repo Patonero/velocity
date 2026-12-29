@@ -35,6 +35,10 @@ with pinned shortcuts.
 
 - Reddit and GBAtemp could not be read. The demand evidence is thin and partly old.
 - No competitor was installed or measured.
+- Velocity Launcher itself: about 94 MB of private memory with 10 emulators, and
+  0.6 s from start to a ready window (1.7 s on the first run). One PC, 4 runs,
+  unpacked build. Do not compare these numbers with other apps until both are
+  measured the same way.
 - User counts were not available for most products.
 
 ## Follow-up

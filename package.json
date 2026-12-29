@@ -27,7 +27,13 @@
   ],
   "author": "Patonero",
   "license": "MIT",
-  "description": "A modern, secure emulator launcher for Windows",
+  "description": "A simple emulator launcher for Windows",
+  "homepage": "https://github.com/Patonero/velocity",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Patonero/velocity.git"
+  },
+  "bugs": "https://github.com/Patonero/velocity/issues",
   "devDependencies": {
     "@jest/globals": "^30.0.5",
     "@types/jest": "^30.0.0",
